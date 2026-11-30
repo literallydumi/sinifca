@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Akıllı Sınıf ve Dil Asistanı</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="uygulama">
+    <nav class="kenar" id="kenar" aria-label="Modüller">
+      <div class="logo"><span class="simge">🎓</span><div>Akıllı Sınıf<br>ve Dil Asistanı<small id="okul-adi">Dil bariyeri yok, fırsat eşitliği var</small></div></div>
+      <div class="menu" id="menu"></div>
+    </nav>
+    <div class="ana">
+      <header class="ust">
+        <button class="dugme yuvarlak menu-ac" id="menu-ac" aria-label="Menüyü aç">☰</button>
+        <div class="baslik" id="sayfa-baslik">Ana Sayfa</div>
+        <span class="rozet" id="yz-durum" title="Yapay zekâ durumu">🤖 YZ</span>
+        <label class="satir kucuk" title="Etkinlik sonuçları bu öğrenciye kaydedilir">
+          <span class="soluk">Öğrenci:</span>
+          <select id="aktif-ogrenci" style="min-width:180px"></select>
+        </label>
+        <button class="dugme yuvarlak" id="tema" title="Açık / koyu tema" aria-label="Tema değiştir">🌓</button>
+      </header>
+      <main class="icerik" id="icerik"></main>
+    </div>
+  </div>
+
+  <script src="vendor/qrcode.js"></script>
+  <script src="js/ortak.js"></script>
+  <script src="js/veri.js"></script>
+  <script src="js/moduller/anasayfa.js"></script>
+  <script src="js/moduller/canli.js"></script>
+  <script src="js/moduller/koc.js"></script>
+  <script src="js/moduller/telaffuz.js"></script>
+  <script src="js/moduller/kartlar.js"></script>
+  <script src="js/moduller/kamera.js"></script>
+  <script src="js/moduller/sadelestir.js"></script>
+  <script src="js/moduller/testler.js"></script>
+  <script src="js/moduller/kultur.js"></script>
+  <script src="js/moduller/yonetim.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+// Canlı Ders Çevirisi: konuşma -> metin -> çeviri -> tahta ve öğrenci ekranları
+"use strict";
+
+AS.sayfalar.canli = {
+  baslik: "Canlı Ders Çevirisi", ikon: "🎙️",
+  durum: null,
+
+  async ciz(kap) {
+    const st = this.durum = {
+      dinliyor: false, tanima: null, akis: null, parcalar: [],
+      diller: yerelOku("tahtaDilleri", ["ar", "fa"]), anlamadimSayisi: 0, tahta: null, sonAra: ""
+    };
+
+    // ---- Sol: kontrol paneli
+    const mikrofon = el("button", { class: "mikrofon", title: "Dinlemeyi başlat / durdur", "aria-label": "Mikrofon" }, "🎙️");
+    const durumYazi = el("div", { class: "soluk" }, "Başlatmak için mikrofona basın ve Türkçe konuşun.");
+    const araMetin = el("div", { class: "ara-metin" });
+    const elleMetin = el("input", { type: "text", placeholder: "…ya da cümleyi buraya yazıp Enter'a basın" });
+    elleMetin.addEventListener("keydown", (e) => { if (e.key === "Enter" && elleMetin.value.trim()) { this.gonder(elleMetin.value.trim(), true); elleMetin.value = ""; } });
+
+    const dilKutulari = el("div", { class: "satir" });
+    for (const [kod, d] of Object.entries(AS.sozluk.tumDiller)) {
+      const cb = el("input", { type: "checkbox", value: kod, checked: st.diller.includes(kod) });
+      cb.onchange = () => {
+        st.diller = [...dilKutulari.querySelectorAll("input:checked")].map(i => i.value);
+        yerelYaz("tahtaDilleri", st.diller);
+        api("/api/canli/tahta", { govde: { diller: st.diller } }).catch(() => {});
+      };
+      dilKutulari.append(el("label", { class: "rozet", style: { cursor: "pointer" } }, cb, `${d.bayrak} ${d.ad}`));
+    }
+
+    const dokum = el("div", { class: "dokum", "aria-live": "polite" });
+    const anahtarKutu = el("div");
+    const bildirimler = el("div", { class: "yigin" }, el("div", { class: "soluk kucuk" }, "Henüz bildirim yok."));
+    const bagliKutu = el("div", { class: "soluk kucuk" }, "Bağlı öğrenci yok.");
+    const qrKutu = el("div", { class: "qr" });
+    const adresYazi = el("div", { class: "kucuk" });
+
+    st.ui = { mikrofon, durumYazi, araMetin, dokum, anahtarKutu, bildirimler, bagliKutu };
+
+    mikrofon.onclick = () => st.dinliyor ? this.durdur() : this.baslat();
+
+    kap.append(
+      !sesTanimaVarMi() ? sesTanimaUyarisi() : null,
+      el("div", { class: "izgara iki" },
+        el("div", { class: "kart yigin" },
+          el("h2", {}, "1. Öğretmen konuşur"),
+          el("div", { class: "satir" }, mikrofon, el("div", { style: { flex: 1 } }, durumYazi, araMetin)),
+          elleMetin,
+          el("h3", {}, "Tahtada gösterilecek diller"),
+          dilKutulari,
+          el("div", { class: "satir" },
+            el("button", { class: "dugme ana-d", onclick: () => this.tahtaAc() }, "🖥️ Akıllı tahtada tam ekran"),
+            el("button", { class: "dugme", onclick: () => { if (confirm("Ders dökümü silinsin mi?")) api("/api/canli/temizle", { govde: {} }); } }, "🧹 Temizle"),
+            el("a", { class: "dugme", href: "/api/canli/dokum.txt?dil=" + (st.diller[0] || "ar"), download: "" }, "💾 Ders notunu indir")
+          )
+        ),
+        el("div", { class: "kart yigin" },
+          el("h2", {}, "2. Öğrenciler bağlanır"),
+          el("p", { class: "soluk kucuk", style: { margin: 0 } }, "Öğrenciler aynı Wi-Fi ağındaki telefon veya tabletlerinden QR kodu okutup kendi dillerini seçer. Altyazılar anında ekranlarına gelir; anlamadıkları yerde \"Anlamadım\" düğmesine basarlar."),
+          el("div", { class: "satir", style: { alignItems: "flex-start" } }, qrKutu, el("div", { style: { flex: 1, minWidth: "180px" } }, adresYazi, el("h3", { style: { marginTop: "10px" } }, "Bağlı öğrenciler"), bagliKutu)),
+          el("h3", {}, "🙋 Anlamadım bildirimleri"),
+          bildirimler
+        )
+      ),
+      el("div", { class: "kart", style: { marginTop: "16px" } },
+        el("div", { class: "satir ara" }, el("h2", {}, "3. Canlı döküm ve çeviriler"), el("span", { class: "soluk kucuk" }, "Dersin anahtar kelimeleri otomatik bulunur")),
+        anahtarKutu, dokum)
+    );
+
+    // QR kod ve adres
+    const adresler = AS.bilgi.agAdresleri || [];
+    if (adresler.length) {
+      const url = adresler[0] + "/ogrenci.html";
+      const qr = qrcode(0, "M"); qr.addData(url); qr.make();
+      qrKutu.innerHTML = qr.createImgTag(5, 8);
+      qrKutu.querySelector("img").alt = "Öğrenci bağlantısı QR kodu";
+      adresYazi.append(el("div", { class: "soluk" }, "Bağlantı adresi:"), el("strong", { style: { fontSize: "18px", wordBreak: "break-all" } }, url));
+      if (adresler.length > 1) adresYazi.append(el("div", { class: "soluk kucuk" }, "Diğer adresler: " + adresler.slice(1).map(a => a + "/ogrenci.html").join(", ")));
+    } else {
+      qrKutu.classList.add("gizli");
+      adresYazi.append(el("div", { class: "bilgi uyari" }, "Bilgisayar bir ağa bağlı görünmüyor. Öğrenci cihazlarının bağlanması için okul Wi-Fi ağına bağlanın."));
+    }
+
+    await api("/api/canli/tahta", { govde: { diller: st.diller } }).catch(() => {});
+    const g = await api("/api/canli/gecmis").catch(() => ({ parcalar: [] }));
+    for (const p of g.parcalar || []) this.parcaEkle(p);
+    if (g.durum) this.durumGuncelle(g.durum);
+
+    // Sunucu olay akışı
+    st.akis = new EventSource("/api/canli/akis?rol=ogretmen");
+    st.akis.onmessage = (e) => this.olay(JSON.parse(e.data));
+  },
+
+  kapat() {
+    const st = this.durum;
+    if (!st) return;
+    this.durdur();
+    st.akis?.close();
+    st.tahta?.remove();
+  },
+
+  olay(o) {
+    const st = this.durum;
+    if (o.tur === "parca") this.parcaEkle(o.veri);
+    else if (o.tur === "ara") { st.ui.araMetin.textContent = o.veri.tr; if (st.tahta) st.tahta.querySelector(".t-ara").textContent = o.veri.tr; }
+    else if (o.tur === "durum") this.durumGuncelle(o.veri);
+    else if (o.tur === "temizle") { st.parcalar = []; st.ui.dokum.innerHTML = ""; st.ui.anahtarKutu.innerHTML = ""; this.tahtaGuncelle(); }
+    else if (o.tur === "anlamadim") {
+      st.anlamadimSayisi++;
+      if (st.anlamadimSayisi === 1) st.ui.bildirimler.innerHTML = "";
+      const parca = st.parcalar.find(p => p.id === o.veri.parcaId);
+      st.ui.bildirimler.prepend(el("div", { class: "bildirim" },
+        el("strong", {}, `${dilBilgi(o.veri.dil).bayrak} ${o.veri.ad || "Bir öğrenci"}`), ` anlamadığını bildirdi (${o.veri.zaman})`,
+        parca ? el("div", { class: "kucuk soluk" }, "“" + parca.tr + "”") : null));
+      bildir(`🙋 ${o.veri.ad || "Bir öğrenci"} anlamadığını bildirdi`);
+      if (st.tahta) {
+        const b = st.tahta.querySelector(".t-bildirim");
+        b.textContent = `🙋 ${o.veri.ad || "Bir öğrenci"} tekrar istiyor`;
+        setTimeout(() => { b.textContent = ""; }, 6000);
+      }
+    }
+  },
+
+  durumGuncelle(d) {
+    const ui = this.durum.ui;
+    const og = d.ogrenciler || [];
+    ui.bagliKutu.innerHTML = "";
+    if (!og.length) ui.bagliKutu.textContent = "Bağlı öğrenci yok.";
+    for (const o of og) ui.bagliKutu.append(el("span", { class: "rozet mavi", style: { margin: "2px" } }, `${dilBilgi(o.dil).bayrak} ${o.ad || "İsimsiz"}`));
+  },
+
+  parcaEkle(p) {
+    const st = this.durum;
+    if (st.parcalar.some(x => x.id === p.id)) return;
+    st.parcalar.push(p);
+    st.ui.araMetin.textContent = "";
+    const cevBloklar = Object.entries(p.ceviriler || {}).map(([dil, c]) => {
+      const d = dilBilgi(dil);
+      if (!c.metin) return el("div", { class: "cev" }, el("span", { class: "dil-etiket" }, d.bayrak + " " + d.ad),
+        c.anahtarlar?.length ? anahtarCipleri(c.anahtarlar, dil) : el("span", { class: "soluk kucuk" }, "⚠️ çeviri yok (internet bağlantısını kontrol edin)"));
+      return el("div", { class: "cev", dir: d.rtl ? "rtl" : "ltr" }, el("span", { class: "dil-etiket" }, d.bayrak + " " + d.ad), c.metin);
+    });
+    st.ui.dokum.append(el("div", { class: "parca" },
+      el("div", { class: "satir ara" }, el("span", { class: "tr" }, p.tr), el("span", { class: "soluk kucuk" }, p.zaman)), cevBloklar));
+    st.ui.dokum.scrollTop = st.ui.dokum.scrollHeight;
+    // Anahtar kelimeler (ders boyunca birikir)
+    for (const k of p.anahtarlar || []) {
+      if (st.ui.anahtarKutu.querySelector(`[data-tr="${CSS.escape(k.tr)}"]`)) continue;
+      const ceviri = st.diller.filter(d => k[d]).map(d => k[d]).join(" · ");
+      st.ui.anahtarKutu.append(el("span", { class: "anahtar", "data-tr": k.tr }, `${k.emoji} ${k.tr}`, ceviri ? el("span", { class: "soluk" }, "→ " + ceviri) : null));
+    }
+    this.tahtaGuncelle();
+  },
+
+  async gonder(metin, son) {
+    try { await api("/api/canli/metin", { govde: { metin, son } }); }
+    catch (e) { if (son) bildir("Gönderilemedi: " + e.message); }
+  },
+
+  baslat() {
+    if (!sesTanimaVarMi()) { bildir("Ses tanıma bu tarayıcıda yok. Edge veya Chrome kullanın."); return; }
+    const st = this.durum;
+    const r = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    r.lang = "tr-TR"; r.continuous = true; r.interimResults = true;
+    let sonAraGonderim = 0;
+    r.onresult = (e) => {
+      let ara = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i];
+        if (res.isFinal) {
+          const t = res[0].transcript.trim();
+          if (t) this.gonder(t.charAt(0).toLocaleUpperCase("tr-TR") + t.slice(1), true);
+        } else ara += res[0].transcript;
+      }
+      st.ui.araMetin.textContent = ara;
+      const simdi = Date.now();
+      if (ara && simdi - sonAraGonderim > 400) { sonAraGonderim = simdi; this.gonder(ara, false); }
+    };
+    r.onerror = (e) => {
+      if (e.error === "not-allowed") { bildir("Mikrofon izni verilmedi."); this.durdur(); }
+      else if (e.error === "network") st.ui.durumYazi.textContent = "⚠️ Ses tanıma için internet bağlantısı gerekli.";
+    };
+    // Tarayıcılar sürekli dinlemeyi bir süre sonra keser; otomatik yeniden başlat.
+    r.onend = () => { if (st.dinliyor) { try { r.start(); } catch { /* yok say */ } } };
+    st.tanima = r;
+    st.dinliyor = true;
+    try { r.start(); } catch { /* zaten başlamış */ }
+    st.ui.mikrofon.classList.add("dinliyor");
+    st.ui.mikrofon.textContent = "⏹️";
+    st.ui.durumYazi.textContent = "Dinliyorum… Doğal hızda, cümle cümle konuşun.";
+  },
+
+  durdur() {
+    const st = this.durum;
+    if (!st) return;
+    st.dinliyor = false;
+    try { st.tanima?.stop(); } catch { /* yok say */ }
+    st.tanima = null;
+    if (st.ui) {
+      st.ui.mikrofon.classList.remove("dinliyor");
+      st.ui.mikrofon.textContent = "🎙️";
+      st.ui.durumYazi.textContent = "Durduruldu. Devam etmek için mikrofona basın.";
+    }
+  },
+
+  tahtaAc() {
+    const st = this.durum;
+    if (st.tahta) return;
+    st.tahta = el("div", { class: "tahta" },
+      el("div", { class: "ust-cubuk" },
+        el("span", {}, "🎓 Canlı Ders Çevirisi"),
+        el("span", { class: "t-bildirim", style: { color: "#ffc078" } }),
+        el("span", { class: "satir" },
+          el("button", { class: "dugme mini", onclick: () => st.dinliyor ? this.durdur() : this.baslat() }, "🎙️ Başlat/Durdur"),
+          el("button", { class: "dugme mini", onclick: () => { document.fullscreenElement && document.exitFullscreen(); st.tahta.remove(); st.tahta = null; } }, "✖ Kapat"))),
+      el("div", { class: "alan" }, el("div", { class: "anahtarlar" }), el("div", { class: "t-tr" }), el("div", { class: "t-ara" }), el("div", { class: "t-ceviriler yigin" })));
+    document.body.append(st.tahta);
+    st.tahta.requestFullscreen?.().catch(() => {});
+    document.addEventListener("fullscreenchange", function kapandi() {
+      if (!document.fullscreenElement) document.removeEventListener("fullscreenchange", kapandi);
+    });
+    this.tahtaGuncelle();
+  },
+
+  tahtaGuncelle() {
+    const st = this.durum;
+    if (!st?.tahta) return;
+    const son = st.parcalar[st.parcalar.length - 1];
+    st.tahta.querySelector(".t-tr").textContent = son ? son.tr : "Öğretmen konuşmaya başladığında altyazılar burada görünecek.";
+    const kap = st.tahta.querySelector(".t-ceviriler");
+    kap.innerHTML = "";
+    if (son) {
+      for (const dil of st.diller) {
+        const c = son.ceviriler?.[dil];
+        if (!c) continue;
+        const d = dilBilgi(dil);
+        kap.append(el("div", { class: "t-cev", dir: c.metin && d.rtl ? "rtl" : "ltr" }, el("span", { class: "etiket" }, d.bayrak + " " + d.ad),
+          c.metin || (c.anahtarlar?.length ? anahtarCipleri(c.anahtarlar, dil) : "…")));
+      }
+    }
+    const ak = st.tahta.querySelector(".anahtarlar");
+    ak.innerHTML = "";
+    for (const k of (son?.anahtarlar || []).slice(0, 6)) {
+      ak.append(el("span", { class: "anahtar" }, `${k.emoji} ${k.tr} → ${st.diller.map(d => k[d]).filter(Boolean).join(" · ")}`));
+    }
+  }
+};

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Canlı Altyazı — Akıllı Sınıf</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="ogr-ekran">
+    <div id="giris" class="kart yigin">
+      <h2>🎓 Canlı Ders Altyazısı</h2>
+      <p class="soluk" style="margin:0">Dilini seç, öğretmenin anlattıkları ekranında senin dilinde görünsün.<br>
+        <span dir="rtl">اختر لغتك</span> · <span dir="rtl">زبانت را انتخاب کن</span> · Выбери язык · Обери мову · Choose your language</p>
+      <label class="alan"><span>Adın / Name</span><input type="text" id="ad" maxlength="40" placeholder="Örn. Ahmet"></label>
+      <label class="alan"><span>Dilin / Language</span><select id="dil"></select></label>
+      <button class="dugme ana-d buyuk-d" id="katil">Derse katıl ▶</button>
+    </div>
+
+    <div id="ders" class="gizli">
+      <div class="satir ara" style="margin-bottom:10px">
+        <strong id="baslik">🎓 Canlı ders</strong>
+        <span class="rozet" id="baglanti">bağlanıyor…</span>
+      </div>
+      <div class="ara-metin" id="ara"></div>
+      <div class="ogr-altyazi" id="altyazi"></div>
+      <div class="alt-cubuk">
+        <button class="dugme kirmizi buyuk-d" id="anlamadim" style="flex:1">🙋 Anlamadım</button>
+        <button class="dugme" id="kucuk" aria-label="Yazıyı küçült">A−</button>
+        <button class="dugme" id="buyuk" aria-label="Yazıyı büyüt">A+</button>
+        <button class="dugme" id="oku" title="Yeni cümleleri sesli oku">🔇</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/ortak.js"></script>
+  <script>
+  "use strict";
+  (async function () {
+    await sozlukYukle();
+    const ANLAMADIM = { tr: "Anlamadım", ar: "لم أفهم", fa: "نفهمیدم", ps: "پوه نه شوم", ru: "Не понял", uk: "Не зрозумів", en: "I didn't understand" };
+    const sec = $("#dil");
+    for (const [kod, d] of Object.entries(AS.sozluk.tumDiller)) sec.append(el("option", { value: kod }, `${d.bayrak} ${d.yerel} — ${d.ad}`));
+    sec.value = yerelOku("ogrDil", "ar");
+    $("#ad").value = yerelOku("ogrAd", "");
+
+    let dil, ad, sonParca = 0, sesliOku = false, yazi = yerelOku("ogrYazi", 24);
+    document.documentElement.style.setProperty("--ogr-yazi", yazi + "px");
+
+    function parcaCiz(p) {
+      if (document.querySelector(`[data-id="${p.id}"]`)) return;
+      const c = p.ceviriler?.[dil] || {};
+      const d = dilBilgi(dil);
+      const metin = c.metin;
+      document.querySelectorAll(".ogr-parca.yeni").forEach(x => x.classList.remove("yeni"));
+      const kutu = el("div", { class: "ogr-parca yeni", "data-id": p.id },
+        metin ? el("div", { class: "cev", dir: d.rtl ? "rtl" : "ltr" }, metin)
+              : el("div", { class: "cev" }, c.anahtarlar?.length ? anahtarCipleri(c.anahtarlar, dil) : "…"),
+        el("div", { class: "tr satir ara" }, el("span", {}, "🇹🇷 " + p.tr),
+          el("span", { class: "satir" }, metin ? sesDugmesi(metin, dil) : null, sesDugmesi(p.tr, "tr", "🔊TR"))));
+      $("#altyazi").append(kutu);
+      sonParca = p.id;
+      $("#ara").textContent = "";
+      kutu.scrollIntoView({ behavior: "smooth", block: "end" });
+      if (sesliOku && metin) seslendir(metin, dil);
+    }
+
+    $("#katil").onclick = async () => {
+      dil = sec.value; ad = $("#ad").value.trim();
+      yerelYaz("ogrDil", dil); yerelYaz("ogrAd", ad);
+      $("#giris").classList.add("gizli"); $("#ders").classList.remove("gizli");
+      $("#anlamadim").textContent = "🙋 " + (ANLAMADIM[dil] || ANLAMADIM.en) + " / Anlamadım";
+      $("#baslik").textContent = `🎓 ${dilBilgi(dil).bayrak} ${dilBilgi(dil).yerel}`;
+      try { const g = await api("/api/canli/gecmis?dil=" + dil); (g.parcalar || []).forEach(parcaCiz); } catch { /* yok say */ }
+      const akis = new EventSource(`/api/canli/akis?rol=ogrenci&dil=${encodeURIComponent(dil)}&ad=${encodeURIComponent(ad)}`);
+      akis.onopen = () => { $("#baglanti").textContent = "● bağlı"; $("#baglanti").className = "rozet yesil"; };
+      akis.onerror = () => { $("#baglanti").textContent = "bağlantı koptu, yeniden deneniyor…"; $("#baglanti").className = "rozet turuncu"; };
+      akis.onmessage = (e) => {
+        const o = JSON.parse(e.data);
+        if (o.tur === "parca") parcaCiz(o.veri);
+        else if (o.tur === "ara") $("#ara").textContent = "🇹🇷 " + o.veri.tr;
+        else if (o.tur === "temizle") $("#altyazi").innerHTML = "";
+      };
+    };
+    $("#anlamadim").onclick = async () => {
+      try {
+        await api("/api/canli/anlamadim", { govde: { ad, dil, parcaId: sonParca } });
+        bildir("✅ Öğretmenine iletildi");
+      } catch { bildir("İletilemedi"); }
+    };
+    const yaziAyarla = (f) => { yazi = Math.max(16, Math.min(48, yazi + f)); yerelYaz("ogrYazi", yazi); document.documentElement.style.setProperty("--ogr-yazi", yazi + "px"); };
+    $("#buyuk").onclick = () => yaziAyarla(4);
+    $("#kucuk").onclick = () => yaziAyarla(-4);
+    $("#oku").onclick = () => { sesliOku = !sesliOku; $("#oku").textContent = sesliOku ? "🔊" : "🔇"; if (sesliOku) seslendir(" ", dil); };
+  })();
+  </script>
+</body>
+</html>
