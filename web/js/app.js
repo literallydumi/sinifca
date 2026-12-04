@@ -33,7 +33,7 @@ async function git() {
   aktifSayfa = s;
   document.querySelectorAll("#menu a").forEach(a => a.classList.toggle("aktif", a.dataset.id === id));
   $("#sayfa-baslik").textContent = s.ikon + "  " + s.baslik;
-  document.title = s.baslik + " — Akıllı Sınıf";
+  document.title = s.baslik + " — Sınıfça";
   $("#kenar").classList.remove("acik");
   const kap = $("#icerik");
   kap.innerHTML = "";

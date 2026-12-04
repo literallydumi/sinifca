@@ -1,4 +1,4 @@
-module akillisinif
+module sinifca
 
 go 1.24.7
 

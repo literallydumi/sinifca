@@ -16,9 +16,9 @@ import (
 
 // Tahta altyazı katmanı (overlay): akıllı tahtada ekranın köşesinde her zaman
 // üstte duran, yarı saydam altyazı penceresi. Pencerenin kendisi Pardus'ta hazır
-// gelen Python + GTK ile çizilir (overlay/akilli_overlay.py, exe'ye gömülüdür).
+// gelen Python + GTK ile çizilir (overlay/sinifca_altyazi.py, exe'ye gömülüdür).
 
-//go:embed overlay/akilli_overlay.py
+//go:embed overlay/sinifca_altyazi.py
 var overlayBetigi []byte
 
 // OverlayAyar altyazı penceresinin görünüm ayarlarıdır.
@@ -151,7 +151,7 @@ func (y *OverlayYonetici) Baslat(sunucuAdresi string) error {
 		y.durum = "python3 bulunamadı. Kurulum: sudo apt install python3 python3-gi gir1.2-gtk-3.0"
 		return errors.New(y.durum)
 	}
-	betik := filepath.Join(y.klasor, "akilli_overlay.py")
+	betik := filepath.Join(y.klasor, "sinifca_altyazi.py")
 	if err := os.WriteFile(betik, overlayBetigi, 0o755); err != nil {
 		y.durum = "Altyazı betiği yazılamadı: " + err.Error()
 		return errors.New(y.durum)

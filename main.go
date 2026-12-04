@@ -1,4 +1,4 @@
-// Akıllı Sınıf ve Dil Asistanı
+// Sınıfça — Akıllı Sınıf ve Dil Asistanı
 //
 // Yabancı uyruklu öğrencilerin Türkçe dil bariyerini aşmalarına yardım eden,
 // tek dosyalık (exe) bir okul uygulaması. Program yerel bir web sunucusu
@@ -127,14 +127,19 @@ func main() {
 func varsayilanVeriKlasoru() string {
 	exe, err := os.Executable()
 	if err != nil {
-		return "AkilliSinifVerileri"
+		return "SinifcaVerileri"
 	}
-	return filepath.Join(filepath.Dir(exe), "AkilliSinifVerileri")
+	klasor := filepath.Dir(exe)
+	// Eski sürümlerin veri klasörü varsa onu kullanmaya devam et.
+	if _, err := os.Stat(filepath.Join(klasor, "AkilliSinifVerileri")); err == nil {
+		return filepath.Join(klasor, "AkilliSinifVerileri")
+	}
+	return filepath.Join(klasor, "SinifcaVerileri")
 }
 
 func baslikYaz(yerel string, ag, telefon []string, veri string) {
 	fmt.Println("==============================================================")
-	fmt.Println("   AKILLI SINIF VE DİL ASİSTANI  — sürüm " + surum)
+	fmt.Println("   SINIFÇA — Akıllı Sınıf ve Dil Asistanı  — sürüm " + surum)
 	fmt.Println("   Eğitim ve Öğrenmenin Geleceği")
 	fmt.Println("==============================================================")
 	fmt.Println()

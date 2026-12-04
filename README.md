@@ -1,4 +1,43 @@
-# 🎓 Akıllı Sınıf ve Dil Asistanı
+# 🎓 Sınıfça — Akıllı Sınıf ve Dil Asistanı
+
+**Live classroom translation for foreign-national students, built for Turkish public schools and Pardus smart boards.**
+
+[English](#-in-english) · [Türkçe](#-türkçe)
+
+## 🇬🇧 In English
+
+Children from Syria, Afghanistan, Iraq, Iran and Ukraine sit in Turkish-language lessons they cannot yet follow. **Sınıfça** ("as a whole class") turns the classroom's existing smart board into a live translation surface:
+
+- **Phone as microphone:** the teacher scans a QR code, and their phone becomes a wireless microphone.
+- **Corner captions:** speech is transcribed and translated in real time. It appears as an always-on-top caption in a corner of the board, and the caption's colour adapts to the content behind it, so the lesson stays visible.
+- **Voice referee:** the board's microphone and any number of phones listen at once. Every sentence is scored by recognition confidence, signal-to-noise ratio and completeness, and the best one is published. The board's microphone cross-verifies each sentence, which blocks text sent from outside the room.
+- **Student phones:** students follow in their own language (15 languages, including Arabic, Farsi/Dari, Pashto, Ukrainian and Russian) and can tap "I didn't understand".
+- **Learning modules:**
+  - pronunciation practice and a voice chatbot with school scenarios;
+  - illustrated vocabulary cards and CEFR level placement;
+  - text simplification measured with the Ateşman readability formula;
+  - object recognition with a Teachable Machine model;
+  - pre/post tests that produce charts;
+  - a two-way *Culture & Language Ambassador* module, where Turkish students learn their classmates' languages.
+
+**Why Pardus:** Turkey's Ministry of National Education (MEB) wants school computers and smart boards to run Pardus, the national Linux distribution. Sınıfça runs natively on Pardus (`.deb` package, GTK caption window) and also ships as a single Windows `.exe`.
+
+**Design principles:**
+- single binary, no accounts;
+- offline-first (built-in dictionary, local models);
+- student data never leaves the school's machine;
+- optional Claude integration for the conversation coach and adaptive simplification.
+
+Built for a nationwide school competition in Turkey (theme: *The Future of Education and Learning*). MIT licensed.
+
+```bash
+# Pardus / Debian
+sudo apt install ./sinifca_1.2.0_amd64.deb && sinifca
+# From source (Go 1.24+)
+go test ./... && go build -o sinifca .
+```
+
+## 🇹🇷 Türkçe
 
 > **Tema:** Eğitim ve Öğrenmenin Geleceği
 > **Problem:** Yabancı uyruklu öğrenciler Türkçe dil yetersizliği yüzünden dersleri anlayamıyor ve sosyal uyum sorunu yaşıyor.
@@ -6,7 +45,7 @@
 
 ## ⬇️ İndir ve çalıştır
 
-1. [`dist/AkilliSinifAsistani.exe`](dist/AkilliSinifAsistani.exe) dosyasını indirin (kurulum gerekmez, Windows 10/11).
+1. [`dist/Sinifca.exe`](dist/Sinifca.exe) dosyasını indirin (kurulum gerekmez, Windows 10/11).
 2. Çift tıklayın. Program **Microsoft Edge** içinde uygulama penceresi olarak açılır.
 3. Windows Güvenlik Duvarı sorarsa **"Özel ağlar"a izin verin**. Böylece öğrenci telefonları aynı Wi-Fi'dan bağlanabilir.
 4. Kapatmak için siyah konsol penceresini kapatın.
@@ -15,14 +54,14 @@
 
 ### 🐧 Pardus akıllı tahta
 
-1. [`dist/akilli-sinif_1.2.0_amd64.deb`](dist/akilli-sinif_1.2.0_amd64.deb) paketini çift tıklayarak kurun.
+1. [`dist/sinifca_1.2.0_amd64.deb`](dist/sinifca_1.2.0_amd64.deb) paketini çift tıklayarak kurun.
 2. Öğretmen, tahtadaki QR kodu telefonuyla okutur ve dersi telefon mikrofonuyla anlatır.
 3. QR ile birden çok mikrofon eklenebilir. Tahtanın mikrofonu da açıksa **Ses Hakemi** her cümlede en net duyan mikrofonu seçer (tanıma güveni + sinyal/gürültü oranı). Cümleyi ikinci mikrofonla **doğrular**.
 4. Çeviri, tahtanın köşesinde **her zaman üstte duran** bir altyazı penceresinde görünür. Pencerenin rengi arkasındaki içeriğe göre kendini ayarlar.
 
 Ayrıntılar için: [Pardus Kurulum Rehberi](docs/PARDUS_KURULUM.md)
 
-Veriler exe'nin yanında oluşan `AkilliSinifVerileri` klasöründe saklanır. Bu klasörü kopyalayarak yedek alabilirsiniz.
+Veriler exe'nin yanında oluşan `SinifcaVerileri` klasöründe saklanır. Bu klasörü kopyalayarak yedek alabilirsiniz.
 
 ## 🧩 Modüller
 
@@ -56,7 +95,7 @@ Gereken: [Go 1.24+](https://go.dev/dl/)
 ```bash
 go test ./...
 # Windows exe (Linux/Mac'ten de derlenebilir)
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/AkilliSinifAsistani.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/Sinifca.exe .
 ```
 
 Windows'ta `derle.bat` dosyasını çalıştırmanız yeterli. GitHub'a `v*` etiketiyle gönderilen her sürümü `.github/workflows/derle.yml` otomatik derler. Bu derlemede exe'ye simge (`winres/`) de eklenir.
@@ -97,3 +136,7 @@ docs/                   Proje raporu, kullanım kılavuzu, test planı ve anketl
 - [Pardus Akıllı Tahta Kurulumu](docs/PARDUS_KURULUM.md)
 - [Teachable Machine ile Model Eğitme Rehberi](docs/TEACHABLE_MACHINE_REHBERI.md)
 - [Okul İçi Test Planı ve Anketler](docs/TEST_PLANI_VE_ANKETLER.md)
+
+## 📄 Lisans
+
+[MIT](LICENSE). Okullar ücretsiz kullanabilir, değiştirebilir ve paylaşabilir.

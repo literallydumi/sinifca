@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Akıllı Sınıf — Tahta Altyazı Katmanı (overlay)
+Sınıfça — Tahta Altyazı Katmanı (overlay)
 
 Akıllı tahtada (Pardus / ETAP) ekranın köşesinde, her zaman üstte duran,
 yarı saydam bir altyazı penceresi açar. Öğretmen ders anlatırken (sunum, EBA,
@@ -86,7 +86,7 @@ class Katman(Gtk.Window):
         self.bildirim_bitis = 0.0
         self.bagli = False
 
-        self.set_title("Akıllı Sınıf Altyazı")
+        self.set_title("Sınıfça Altyazı")
         self.set_decorated(False)
         self.set_keep_above(True)
         self.set_skip_taskbar_hint(True)
@@ -539,7 +539,7 @@ class Katman(Gtk.Window):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Akıllı Sınıf tahta altyazı katmanı")
+    p = argparse.ArgumentParser(description="Sınıfça tahta altyazı katmanı")
     p.add_argument("--sunucu", default="http://127.0.0.1:8765")
     p.add_argument("--deneme", help="sunucu olmadan örnek metin göster (test için)")
     a = p.parse_args()

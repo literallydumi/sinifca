@@ -35,7 +35,7 @@ func sertifikaHazirla(klasor string, ipler []net.IP) (tls.Certificate, error) {
 	seri, _ := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 62))
 	sablon := x509.Certificate{
 		SerialNumber: seri,
-		Subject:      pkix.Name{CommonName: "Akilli Sinif Asistani", Organization: []string{"Akilli Sinif"}},
+		Subject:      pkix.Name{CommonName: "Sinifca", Organization: []string{"Sinifca"}},
 		NotBefore:    time.Now().Add(-24 * time.Hour),
 		NotAfter:     time.Now().AddDate(3, 0, 0),
 		KeyUsage:     x509.KeyUsageDigitalSignature,

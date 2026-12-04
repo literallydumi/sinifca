@@ -23,16 +23,16 @@ jobs:
       - name: Derle
         env:
           CGO_ENABLED: "0"
-        run: go build -trimpath -ldflags "-s -w" -o AkilliSinifAsistani.exe .
+        run: go build -trimpath -ldflags "-s -w" -o Sinifca.exe .
       - uses: actions/upload-artifact@v4
         with:
-          name: AkilliSinifAsistani
-          path: AkilliSinifAsistani.exe
+          name: Sinifca-Windows
+          path: Sinifca.exe
       - name: Sürüm yayınla
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: AkilliSinifAsistani.exe
+          files: Sinifca.exe
 
   pardus:
     runs-on: ubuntu-latest
@@ -47,7 +47,7 @@ jobs:
         run: ./paketle-pardus.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: AkilliSinif-Pardus
+          name: Sinifca-Pardus
           path: dist/*.deb
       - name: Sürüm yayınla
         if: startsWith(github.ref, 'refs/tags/')

@@ -13,20 +13,20 @@ Bu rehber, Pardus yüklü etkileşimli tahtalar (MEB ETAP / Pardus 21–23) içi
 
 ## 1. Kurulum (bir kez)
 
-1. `akilli-sinif_1.2.0_amd64.deb` dosyasını USB bellekle tahtaya kopyalayın.
+1. `sinifca_1.2.0_amd64.deb` dosyasını USB bellekle tahtaya kopyalayın.
 2. Dosyaya çift tıklayın ve **Yükle** deyin. Bu işlem için yönetici şifresi gerekir. Terminalden kurmak isterseniz:
    ```bash
-   sudo apt install ./akilli-sinif_1.2.0_amd64.deb
+   sudo apt install ./sinifca_1.2.0_amd64.deb
    ```
    Gerekli paketler (`python3`, `python3-gi`, `gir1.2-gtk-3.0`) Pardus'ta zaten yüklüdür. Eksik olan varsa apt kendiliğinden kurar.
-3. Uygulamalar menüsünde **Eğitim → Akıllı Sınıf ve Dil Asistanı** görünür.
+3. Uygulamalar menüsünde **Eğitim → Sınıfça** görünür.
 
 > ARM işlemcili tahtalar için `arm64` paketini kullanın.
-> Paket kurmadan denemek için `.deb` içindeki `akilli-sinif` dosyası da tek başına çalışır: `./akilli-sinif`
+> Paket kurmadan denemek için `.deb` içindeki `sinifca` dosyası da tek başına çalışır: `./sinifca`
 
 ## 2. Derste kullanım
 
-1. Tahtada **Akıllı Sınıf ve Dil Asistanı**'nı açın.
+1. Tahtada **Sınıfça**'yı açın.
    - Tarayıcıda yönetim ekranı açılır.
    - Sağ alt köşede altyazı penceresi belirir. Konuşma yokken kendini gizler.
 2. **Canlı Ders Çevirisi** sayfasındaki **📱 Öğretmen telefonu ile anlat** kartında bir QR kod görünür.
@@ -92,7 +92,7 @@ Bir öğrenci kendi telefonunda **🙋 Anlamadım** düğmesine basarsa altyazı
 | Güvenlik duvarı açıksa | `sudo ufw allow 8765:8766/tcp` |
 | Telefonu değiştirdim / anahtar başkasına geçti | Veri klasöründeki `ogretmen-anahtari.txt` dosyasını silin ve programı yeniden açın. QR kod yenilenir ve eski telefonun bağlantısı kesilir. |
 
-Veriler `~/.local/share/AkilliSinif` klasöründe saklanır.
+Veriler `~/.local/share/Sinifca` klasöründe saklanır.
 
 ## 4. Teknik notlar
 
@@ -104,4 +104,4 @@ Veriler `~/.local/share/AkilliSinif` klasöründe saklanır.
 - Altyazı penceresi Python 3 + GTK 3 ile çizilir. Betik programın içine gömülüdür ve açılışta veri klasörüne yazılır.
   - Pencere: `keep-above`, kenarlıksız, görev çubuğunda görünmez.
   - Wayland oturumunda XWayland (`GDK_BACKEND=x11`) ile açılır.
-- Altyazı penceresini kapatmak için: `akilli-sinif -overlay=false`
+- Altyazı penceresini kapatmak için: `sinifca -overlay=false`

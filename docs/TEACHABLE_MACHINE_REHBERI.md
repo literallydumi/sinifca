@@ -26,7 +26,7 @@ Bu rehberle 10 sınıf eşyasını tanıyan bir yapay zekâ modeli eğitip **Kam
 
 ## 3. Uygulamaya yükleme
 
-1. Akıllı Sınıf Asistanı'nda **📷 Kamera ile Nesne Tanıma** sayfasını açın.
+1. Sınıfça'da **📷 Kamera ile Nesne Tanıma** sayfasını açın.
 2. Bağlantıyı yapıştırın **veya** "indirilen dosyalar" kutusundan 3 dosyayı birlikte seçin (Ctrl ile).
 3. **📥 Modeli yükle** düğmesine basın. Kamera açılır.
 4. Bir eşyayı kameraya 1 saniye gösterin. Ekranda Türkçesi, öğrencinin dilindeki karşılığı ve emojisi görünür; önce Türkçesi, sonra çevirisi sesli okunur.

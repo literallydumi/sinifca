@@ -2,7 +2,7 @@
 
 ## Kurulum
 
-1. `AkilliSinifAsistani.exe` dosyasını bir klasöre koyun, örneğin `Belgeler\AkilliSinif`.
+1. `Sinifca.exe` dosyasını bir klasöre koyun, örneğin `Belgeler\Sinifca`.
 2. Çift tıklayın. Siyah bir pencere açılır ve uygulama Microsoft Edge'de başlar.
 3. **Güvenlik duvarı** sorarsa "Özel ağlar" kutusunu işaretleyip izin verin.
 4. Mikrofon ve kamera izni istenirse **İzin ver** deyin.
@@ -78,4 +78,4 @@ Türk öğrenciler bu modülde arkadaşlarının dilinde selamlaşmayı öğreni
 
 **Öğrenci telefonu bağlanamıyor.** Telefon aynı Wi-Fi'da mı? Güvenlik duvarında "Özel ağ" izni verildi mi? Bazı okul ağları cihazların birbirini görmesini engeller ("istemci yalıtımı"). Bu durumda öğretmen telefonundan bir erişim noktası (hotspot) açılabilir.
 
-**Verileri nasıl yedeklerim?** Exe'nin yanındaki `AkilliSinifVerileri` klasörünü kopyalayın.
+**Verileri nasıl yedeklerim?** Exe'nin yanındaki `SinifcaVerileri` klasörünü kopyalayın.

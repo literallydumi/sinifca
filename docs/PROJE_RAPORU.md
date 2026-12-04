@@ -1,8 +1,8 @@
-# Proje Raporu — Akıllı Sınıf ve Dil Asistanı
+# Proje Raporu — Sınıfça (Akıllı Sınıf ve Dil Asistanı)
 
 **Kategori / Tema:** Eğitim ve Öğrenmenin Geleceği
 **Düzey:** Ortaokul
-**Ürün:** Windows için tek dosyalık uygulama (`AkilliSinifAsistani.exe`) ve öğrenci telefonları için web arayüzü
+**Ürün:** Windows için tek dosyalık uygulama (`Sinifca.exe`) ve öğrenci telefonları için web arayüzü
 
 ---
 
@@ -67,7 +67,7 @@ Türkiye'de üniversite öncesi eğitim gören yabancı uyruklu öğrenci sayıs
  Öğretmen mikrofonu ──► Ses tanıma (tr-TR) ──► Türkçe metin
                                                   │
                                                   ▼
-                         ┌──────── Akıllı Sınıf sunucusu (exe) ────────┐
+                         ┌──────── Sınıfça sunucusu (exe) ─ ────────┐
                          │  Sözlük → Çeviri servisi → Claude (yedek)   │
                          └───────┬─────────────────────────┬───────────┘
                                  ▼                         ▼

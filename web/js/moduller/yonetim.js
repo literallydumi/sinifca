@@ -41,7 +41,7 @@ AS.sayfalar.ogrenciler = {
           ad.value = ""; bildir(`${o.ad} eklendi`); yukle();
         } catch (e) { bildir(e.message); }
       } }, "Ekle")),
-      el("p", { class: "soluk kucuk", style: { margin: 0 } }, "🔒 Gizlilik: Veriler yalnızca bu bilgisayarda (exe'nin yanındaki AkilliSinifVerileri klasöründe) saklanır. Gerçek ad yerine takma ad kullanabilirsiniz.")),
+      el("p", { class: "soluk kucuk", style: { margin: 0 } }, "🔒 Gizlilik: Veriler yalnızca bu bilgisayarda (exe'nin yanındaki SinifcaVerileri klasöründe) saklanır. Gerçek ad yerine takma ad kullanabilirsiniz.")),
       el("div", { class: "kart" }, el("h2", {}, "📋 Öğrenci listesi"), liste));
     yukle();
   }
@@ -205,7 +205,7 @@ AS.sayfalar.ayarlar = {
         el("h2", {}, "🔊 Bu bilgisayardaki sesler"),
         el("p", { class: "soluk kucuk", style: { margin: 0 } }, "Metin okuma için Windows'un sesleri kullanılır. Microsoft Edge'de tüm diller için doğal sesler hazır gelir. Eksik bir dil için: Windows Ayarları → Saat ve dil → Konuşma → Ses ekle."),
         sesDurum,
-        el("button", { class: "dugme", onclick: () => seslendir("Merhaba, ben Akıllı Sınıf Asistanı.", "tr") }, "🔊 Türkçe sesi dene")));
+        el("button", { class: "dugme", onclick: () => seslendir("Merhaba, ben Sınıfça.", "tr") }, "🔊 Türkçe sesi dene")));
 
     const sesleriGoster = () => {
       sesDurum.innerHTML = "";
@@ -226,7 +226,7 @@ AS.sayfalar.hakkinda = {
     const tek = (ad, aciklama) => el("tr", {}, el("td", {}, el("strong", {}, ad)), el("td", {}, aciklama));
     kap.append(
       el("div", { class: "kart yigin" },
-        el("h2", {}, "🎓 Akıllı Sınıf ve Dil Asistanı"),
+        el("h2", {}, "🎓 Sınıfça — Akıllı Sınıf ve Dil Asistanı"),
         el("p", {}, "Tema: ", el("strong", {}, "Eğitim ve Öğrenmenin Geleceği"), ". Okulumuzdaki yabancı uyruklu öğrencilerin Türkçe dil yetersizliği nedeniyle dersleri anlayamaması ve sosyal uyum sorunu yaşaması problemine yapay zekâ ile çözüm üretir."),
         el("p", { class: "soluk" }, "Sürüm " + (AS.bilgi.surum || "?"))),
       el("div", { class: "kart" },

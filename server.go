@@ -544,7 +544,7 @@ func (s *Sunucu) raporCSV(w http.ResponseWriter, r *http.Request) {
 	sonuclar := s.depo.Sonuclar("")
 	sort.Slice(sonuclar, func(i, j int) bool { return sonuclar[i].Tarih < sonuclar[j].Tarih })
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", "attachment; filename=akilli-sinif-rapor-"+time.Now().Format("2006-01-02")+".csv")
+	w.Header().Set("Content-Disposition", "attachment; filename=sinifca-rapor-"+time.Now().Format("2006-01-02")+".csv")
 	// Excel'in Türkçe karakterleri doğru göstermesi için UTF-8 BOM ve ; ayırıcı.
 	w.Write([]byte("\xEF\xBB\xBF"))
 	cw := csv.NewWriter(w)
