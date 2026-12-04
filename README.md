@@ -2,7 +2,7 @@
 
 > **Tema:** Eğitim ve Öğrenmenin Geleceği
 > **Problem:** Yabancı uyruklu öğrenciler Türkçe dil yetersizliği yüzünden dersleri anlayamıyor ve sosyal uyum sorunu yaşıyor.
-> **Çözüm:** Konuşma tanıma, makine çevirisi, metinden sese, görüntü tanıma ve büyük dil modeli kullanan, **tek dosyalık (.exe)** bir okul uygulaması.
+> **Çözüm:** Konuşma tanıma, makine çevirisi, metinden sese, görüntü tanıma ve büyük dil modeli kullanan, **tek dosyalık (.exe)** bir okul uygulaması. Uygulama Windows'ta ve **Pardus akıllı tahtalarda** çalışır.
 
 ## ⬇️ İndir ve çalıştır
 
@@ -13,13 +13,21 @@
 
 > Windows SmartScreen "Tanınmayan uygulama" uyarısı verirse: **Ek bilgi → Yine de çalıştır**. (İmzasız okul projelerinde bu uyarı normaldir.)
 
+### 🐧 Pardus akıllı tahta
+
+1. [`dist/akilli-sinif_1.1.0_amd64.deb`](dist/akilli-sinif_1.1.0_amd64.deb) paketini çift tıklayarak kurun.
+2. Öğretmen, tahtadaki QR kodu telefonuyla okutur ve dersi telefon mikrofonuyla anlatır.
+3. Çeviri, tahtanın köşesinde **her zaman üstte duran** bir altyazı penceresinde görünür. Pencerenin rengi arkasındaki içeriğe göre kendini ayarlar.
+
+Ayrıntılar için: [Pardus Kurulum Rehberi](docs/PARDUS_KURULUM.md)
+
 Veriler exe'nin yanında oluşan `AkilliSinifVerileri` klasöründe saklanır. Bu klasörü kopyalayarak yedek alabilirsiniz.
 
 ## 🧩 Modüller
 
 | Modül | Ne yapar? | Yapay zekâ teknolojisi |
 |---|---|---|
-| 🎙️ **Canlı Ders Çevirisi** | Öğretmenin konuşmasını yazıya döker, 15 dile çevirip akıllı tahtaya ve öğrenci telefonlarına (QR kod ile) yansıtır. Öğrenci "Anlamadım" düğmesine basarsa öğretmen ekranına bildirim düşer. Ders notu indirilebilir. | Konuşma tanıma (ASR), nöral makine çevirisi |
+| 🎙️ **Canlı Ders Çevirisi** | Öğretmenin konuşmasını (tahta mikrofonu ya da **öğretmenin telefonu**) yazıya döker. 15 dile çevirip akıllı tahtanın köşesine (renge uyarlanan altyazı) ve öğrenci telefonlarına (QR kod ile) yansıtır. Öğrenci "Anlamadım" düğmesine basarsa öğretmen ekranına bildirim düşer. Ders notu indirilebilir. | Konuşma tanıma (ASR), nöral makine çevirisi |
 | 🤖 **Dil Koçu** | Kantin, kütüphane, revir, teneffüs gibi 6 okul senaryosunda sesli konuşma pratiği yaptırır, yıldız verir. API anahtarı girilirse Claude ile seviyeye uygun serbest sohbet eder ve hataları kibarca düzeltir. | ASR, TTS, büyük dil modeli (Claude) |
 | 🗣️ **Telaffuz Atölyesi** | Cümleyi dinletir, öğrenci söyler. Sistem kelime kelime renkli puan verir ve öğrencinin ana diline özel ipuçları sunar (ör. Arapça konuşanlar için p/b ayrımı). | ASR + Levenshtein hizalama |
 | 🃏 **Kelime ve Kavram Kartları** | 100'den fazla okul kelimesi ve ders terimi, 5 dilde, resimli ve sesli. Hafıza oyunu ve "⭐ ortak kelime" rozeti (ör. *kitap = كتاب*). Öğretmen yeni terim ekleyebilir, görseli yapay zekâ üretebilir. | Makine çevirisi, YZ görsel üretimi |
@@ -52,7 +60,14 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o d
 
 Windows'ta `derle.bat` dosyasını çalıştırmanız yeterli. GitHub'a `v*` etiketiyle gönderilen her sürümü `.github/workflows/derle.yml` otomatik derler. Bu derlemede exe'ye simge (`winres/`) de eklenir.
 
-Komut satırı seçenekleri: `-port 8765`, `-tarayici-acma`, `-veri <klasör>`.
+Pardus/Debian paketi: `./paketle-pardus.sh` komutu `dist/` içine amd64 ve arm64 `.deb` dosyalarını üretir.
+
+Komut satırı seçenekleri:
+- `-port 8765`
+- `-tarayici-acma`
+- `-veri <klasör>`
+- `-overlay=false`: köşe altyazısını kapatır.
+- `-https-kapali`: öğretmen telefonu bağlantısını kapatır.
 
 ## 📁 Proje yapısı
 
@@ -62,6 +77,9 @@ translate.go            Çeviri zinciri: önbellek → yerleşik sözlük → ç
 live.go                 Canlı ders yayını (Server-Sent Events)
 ai.go                   Claude entegrasyonu (sohbet koçu, sadeleştirme, yedek çeviri)
 store.go                JSON dosya tabanlı veri saklama
+overlay.go, overlay/    Pardus tahta köşe altyazısı (Python + GTK, programa gömülü)
+tls.go                  Öğretmen telefonu için HTTPS sertifikası ve öğretmen anahtarı
+web/mikrofon.html       Öğretmen telefonu: mikrofon ve altyazı kumandası
 web/                    Arayüz (exe'nin içine gömülür)
   data/sozluk.json      5 dilde 109 kelime/ifade
   js/veri.js            Senaryolar, telaffuz cümleleri, kültür içerikleri, seviye testi
@@ -73,5 +91,6 @@ docs/                   Proje raporu, kullanım kılavuzu, test planı ve anketl
 
 - [Proje Raporu (yarışma başvurusu için)](docs/PROJE_RAPORU.md)
 - [Kullanım Kılavuzu](docs/KULLANIM_KILAVUZU.md)
+- [Pardus Akıllı Tahta Kurulumu](docs/PARDUS_KURULUM.md)
 - [Teachable Machine ile Model Eğitme Rehberi](docs/TEACHABLE_MACHINE_REHBERI.md)
 - [Okul İçi Test Planı ve Anketler](docs/TEST_PLANI_VE_ANKETLER.md)

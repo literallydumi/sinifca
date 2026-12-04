@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3b5bdb">
+  <title>Öğretmen Mikrofonu — Akıllı Sınıf</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { min-height: 100vh; }
+    .tel { max-width: 560px; margin: 0 auto; padding: 14px 16px 40px; display: grid; gap: 12px; }
+    .tel h1 { font-size: 20px; margin: 0; }
+    .ust-s { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .mik-alan { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 22px 12px; }
+    .mik-dugme { width: 150px; height: 150px; border-radius: 50%; border: 0; font-size: 62px; cursor: pointer;
+      background: var(--primary); color: #fff; box-shadow: 0 8px 24px rgba(59, 91, 219, .35); touch-action: manipulation; }
+    .mik-dugme.acik { background: var(--danger); box-shadow: 0 0 0 0 rgba(224, 49, 49, .5); animation: nabiz 1.6s infinite; }
+    @keyframes nabiz { 0% { box-shadow: 0 0 0 0 rgba(224, 49, 49, .5); } 70% { box-shadow: 0 0 0 26px rgba(224, 49, 49, 0); } 100% { box-shadow: 0 0 0 0 rgba(224, 49, 49, 0); } }
+    .mik-durum { font-weight: 600; }
+    .ara-k { min-height: 1.6em; color: var(--muted); font-style: italic; }
+    .son-k { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; min-height: 60px; }
+    .son-k .tr { font-weight: 600; }
+    .son-k [dir="rtl"] { font-size: 18px; }
+    .baslik-k { font-weight: 700; margin: 0 0 8px; font-size: 15px; }
+    .cip-grup { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 8px 14px; font-weight: 600; cursor: pointer; color: var(--text); min-height: 42px; }
+    .cip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .konum-izgara { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; aspect-ratio: 16 / 9; background: var(--panel-2); border-radius: 10px; padding: 6px; }
+    .konum-izgara button { border: 1px dashed var(--line); background: transparent; border-radius: 8px; cursor: pointer; font-size: 18px; color: var(--muted); }
+    .konum-izgara button[aria-pressed="true"] { background: var(--primary); color: #fff; border-style: solid; border-color: var(--primary); }
+    .konum-izgara button:disabled { visibility: hidden; }
+    .renk-cip { width: 46px; height: 46px; border-radius: 12px; border: 2px solid var(--line); cursor: pointer; font-size: 11px; font-weight: 700; }
+    .renk-cip[aria-pressed="true"] { outline: 3px solid var(--primary); outline-offset: 2px; }
+    .satir-s { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .satir-s .dugme { flex: 1; }
+    .uyari-k { background: var(--warn-soft); border: 1px solid var(--warn); border-radius: 12px; padding: 12px; }
+    .bildirim-k { position: fixed; left: 12px; right: 12px; top: 12px; z-index: 50; background: var(--warn); color: #fff; padding: 14px; border-radius: 12px; font-weight: 700; box-shadow: var(--shadow); text-align: center; }
+    .elle { display: flex; gap: 8px; }
+    .elle input { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="tel">
+    <div class="ust-s">
+      <h1>🎙️ Öğretmen Mikrofonu</h1>
+      <span class="rozet" id="baglanti">bağlanıyor…</span>
+    </div>
+
+    <div id="uyarilar"></div>
+
+    <div class="kart mik-alan">
+      <button class="mik-dugme" id="mik" aria-label="Mikrofonu aç/kapat">🎙️</button>
+      <div class="mik-durum" id="durum">Derse başlamak için mikrofona dokunun.</div>
+      <div class="ara-k" id="ara"></div>
+      <div class="son-k" id="son"><span class="soluk">Son cümle ve çevirisi burada görünecek.</span></div>
+      <div class="elle" style="width:100%">
+        <input id="elle" type="text" placeholder="Ya da cümleyi yazın…" maxlength="400">
+        <button class="dugme" id="elle-gonder">Gönder</button>
+      </div>
+    </div>
+
+    <div class="kart">
+      <p class="baslik-k">🌍 Tahtada gösterilecek dil(ler)</p>
+      <div class="cip-grup" id="diller"></div>
+    </div>
+
+    <div class="kart">
+      <p class="baslik-k">📺 Tahtadaki köşe altyazısı</p>
+      <div class="satir-s" style="margin-bottom:10px">
+        <button class="dugme" id="gizle">🙈 Gizle</button>
+        <button class="dugme" id="temizle">🧹 Ekranı temizle</button>
+      </div>
+      <p class="soluk" style="margin:4px 0">Konum</p>
+      <div class="konum-izgara" id="konum"></div>
+      <p class="soluk" style="margin:12px 0 4px">Renk (Otomatik: tahtadaki içeriğe göre açık/koyu seçer)</p>
+      <div class="cip-grup" id="renkler"></div>
+      <p class="soluk" style="margin:12px 0 4px">Yazı boyutu: <strong id="boyut-d">30</strong></p>
+      <div class="satir-s">
+        <button class="dugme" id="kucuk">A−</button>
+        <button class="dugme" id="buyuk">A+</button>
+        <button class="dugme" id="dar">⇤ Dar</button>
+        <button class="dugme" id="genis">Geniş ⇥</button>
+      </div>
+      <p class="soluk" style="margin:12px 0 4px">Saydamlık</p>
+      <input type="range" id="opaklik" min="30" max="100" step="5" style="width:100%">
+      <label class="satir-s" style="margin-top:10px"><input type="checkbox" id="turkce" style="width:auto"> Türkçe cümleyi de göster</label>
+    </div>
+
+    <p class="soluk" style="font-size:13px;text-align:center">Telefonu cebinizde ya da yakanızda tutabilirsiniz. Ekran kapanmasın diye bu sayfa açıkken ekran açık kalır.</p>
+  </div>
+
+  <script src="js/ortak.js"></script>
+  <script>
+  "use strict";
+  (async function () {
+    // ---- Öğretmen anahtarı (QR koddan gelir) ----
+    const url = new URL(location.href);
+    AS.anahtar = url.searchParams.get("k") || yerelOku("telefonAnahtari", "");
+    if (url.searchParams.get("k")) yerelYaz("telefonAnahtari", AS.anahtar);
+    const uyarilar = $("#uyarilar");
+    const uyari = (html) => uyarilar.append(el("div", { class: "uyari-k", html }));
+
+    if (!AS.anahtar) {
+      uyari("<b>Eşleştirme gerekli.</b> Tahtadaki <b>Canlı Ders → Öğretmen telefonu</b> kartındaki QR kodu telefonunuzun kamerasıyla okutun.");
+    }
+    if (!window.isSecureContext) {
+      uyari("<b>Mikrofon için güvenli bağlantı gerekli.</b> Bu sayfayı tahtadaki QR koddaki <b>https://</b> adresiyle açın.");
+    }
+    if (!sesTanimaVarMi()) {
+      uyari("<b>Bu tarayıcıda ses tanıma yok.</b> Android'de <b>Google Chrome</b>, iPhone'da <b>Safari</b> kullanın. Yine de aşağıdan yazarak gönderebilirsiniz.");
+    }
+
+    await sozlukYukle();
+    let ayar = {};
+    let diller = [];
+    try {
+      ayar = await api("/api/overlay");
+      const g = await api("/api/canli/gecmis?adet=1");
+      diller = g?.durum?.tahtaDilleri || ["ar"];
+    } catch (e) {
+      uyari("<b>Bağlanamadı:</b> " + e.message + ". QR kodu tahtadan yeniden okutun.");
+    }
+
+    // ---- Dil seçimi ----
+    const dilKutu = $("#diller");
+    function dilleriCiz() {
+      dilKutu.replaceChildren();
+      for (const [kod, d] of Object.entries(AS.sozluk.tumDiller)) {
+        dilKutu.append(el("button", {
+          class: "cip", "aria-pressed": String(diller.includes(kod)),
+          onclick: async () => {
+            diller = diller.includes(kod) ? diller.filter(x => x !== kod) : [...diller, kod];
+            if (!diller.length) diller = [kod];
+            dilleriCiz();
+            try { await api("/api/canli/tahta", { govde: { diller } }); } catch (e) { bildir(e.message); }
+          }
+        }, `${d.bayrak} ${d.ad}`));
+      }
+    }
+    dilleriCiz();
+
+    // ---- Altyazı ayarları ----
+    async function ayarGonder(degisen) {
+      Object.assign(ayar, degisen);
+      ayarCiz();
+      try { ayar = await api("/api/overlay", { govde: degisen }); ayarCiz(); } catch (e) { bildir("Kaydedilemedi: " + e.message); }
+    }
+    const KONUMLAR = [["sol-ust", "↖"], ["ust-orta", "↑"], ["sag-ust", "↗"], [null, ""], [null, ""], [null, ""], ["sol-alt", "↙"], ["alt-orta", "↓"], ["sag-alt", "↘"]];
+    const RENKLER = [
+      ["otomatik", "Oto", "linear-gradient(135deg,#111 50%,#fff 50%)", "#3b5bdb"],
+      ["koyu", "Koyu", "#111827", "#fff"], ["acik", "Açık", "#ffffff", "#111"],
+      ["kontrast", "Sarı", "#000", "#ffe066"], ["mavi", "Mavi", "#1c3faa", "#fff"],
+      ["yesil", "Yeşil", "#0b6e4f", "#fff"], ["seffaf", "Saydam", "repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0/12px 12px", "#111"],
+    ];
+    function ayarCiz() {
+      $("#konum").replaceChildren(...KONUMLAR.map(([k, ok]) => el("button", {
+        disabled: !k, "aria-pressed": String(ayar.konum === k), "aria-label": k || "",
+        onclick: () => ayarGonder({ konum: k })
+      }, ok)));
+      $("#renkler").replaceChildren(...RENKLER.map(([k, ad, arka, yazi]) => el("button", {
+        class: "renk-cip", title: ad, "aria-pressed": String(ayar.renk === k),
+        style: { background: arka, color: yazi }, onclick: () => ayarGonder({ renk: k })
+      }, ad)));
+      $("#boyut-d").textContent = ayar.yaziBoyutu || 30;
+      $("#opaklik").value = Math.round((ayar.opaklik || 0.85) * 100);
+      $("#turkce").checked = !!ayar.turkceGoster;
+      $("#gizle").textContent = ayar.gizli ? "👁️ Göster" : "🙈 Gizle";
+    }
+    ayarCiz();
+    $("#kucuk").onclick = () => ayarGonder({ yaziBoyutu: Math.max(14, (ayar.yaziBoyutu || 30) - 4) });
+    $("#buyuk").onclick = () => ayarGonder({ yaziBoyutu: Math.min(96, (ayar.yaziBoyutu || 30) + 4) });
+    $("#dar").onclick = () => ayarGonder({ genislik: Math.max(15, (ayar.genislik || 38) - 8) });
+    $("#genis").onclick = () => ayarGonder({ genislik: Math.min(95, (ayar.genislik || 38) + 8) });
+    $("#opaklik").onchange = (e) => ayarGonder({ opaklik: e.target.value / 100 });
+    $("#turkce").onchange = (e) => ayarGonder({ turkceGoster: e.target.checked });
+    $("#gizle").onclick = () => ayarGonder({ gizli: !ayar.gizli });
+    $("#temizle").onclick = async () => { try { await api("/api/canli/temizle", { govde: {} }); bildir("Temizlendi"); } catch (e) { bildir(e.message); } };
+
+    // ---- Metin gönderme ----
+    const kuyruk = [];
+    async function gonder(metin, son) {
+      try { await api("/api/canli/metin", { govde: { metin, son } }); }
+      catch (e) {
+        if (son) { kuyruk.push(metin); $("#durum").textContent = "⚠️ Gönderilemedi, bağlantı bekleniyor…"; }
+      }
+    }
+    setInterval(async () => {  // bağlantı koparsa bekleyen cümleleri yeniden gönder
+      while (kuyruk.length) {
+        try { await api("/api/canli/metin", { govde: { metin: kuyruk[0], son: true } }); kuyruk.shift(); }
+        catch { break; }
+      }
+    }, 3000);
+    const elle = $("#elle");
+    const elleGonder = () => { const t = elle.value.trim(); if (t) { gonder(t, true); elle.value = ""; } };
+    $("#elle-gonder").onclick = elleGonder;
+    elle.onkeydown = (e) => { if (e.key === "Enter") elleGonder(); };
+
+    // ---- Mikrofon (sürekli ses tanıma) ----
+    const mik = $("#mik"), durum = $("#durum"), ara = $("#ara");
+    let tanima = null, dinliyor = false, kilit = null, sonAra = 0, hataSayisi = 0;
+    async function ekranAcikTut() {
+      try { if ("wakeLock" in navigator) kilit = await navigator.wakeLock.request("screen"); } catch { /* desteklenmiyor */ }
+    }
+    document.addEventListener("visibilitychange", () => { if (dinliyor && document.visibilityState === "visible") ekranAcikTut(); });
+
+    function baslat() {
+      if (!sesTanimaVarMi()) { bildir("Bu tarayıcıda ses tanıma yok."); return; }
+      const r = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      r.lang = "tr-TR"; r.continuous = true; r.interimResults = true;
+      r.onresult = (e) => {
+        hataSayisi = 0;
+        let a = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const res = e.results[i];
+          if (res.isFinal) {
+            const t = res[0].transcript.trim();
+            if (t) gonder(t.charAt(0).toLocaleUpperCase("tr-TR") + t.slice(1), true);
+          } else a += res[0].transcript;
+        }
+        ara.textContent = a;
+        const simdi = Date.now();
+        if (a && simdi - sonAra > 450) { sonAra = simdi; gonder(a, false); }
+      };
+      r.onerror = (e) => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          durdur();
+          durum.textContent = "🚫 Mikrofon izni verilmedi. Adres çubuğundaki kilit simgesinden izin verin.";
+        } else if (e.error === "network") {
+          durum.textContent = "⚠️ Ses tanıma için telefonun internet bağlantısı gerekli (mobil veri veya Wi-Fi).";
+        } else if (e.error !== "no-speech" && e.error !== "aborted") {
+          hataSayisi++;
+        }
+      };
+      // Tarayıcı dinlemeyi kendiliğinden kapatır; ders boyunca otomatik yeniden başlat.
+      r.onend = () => {
+        if (!dinliyor) return;
+        setTimeout(() => { if (dinliyor) { try { r.start(); } catch { /* yok say */ } } }, hataSayisi > 3 ? 1500 : 150);
+      };
+      tanima = r; dinliyor = true;
+      try { r.start(); } catch { /* zaten açık */ }
+      mik.classList.add("acik"); mik.textContent = "⏹️";
+      durum.textContent = "🔴 Dinliyorum — normal hızda anlatın.";
+      ekranAcikTut();
+      if (navigator.vibrate) navigator.vibrate(40);
+    }
+    function durdur() {
+      dinliyor = false;
+      try { tanima?.stop(); } catch { /* yok say */ }
+      tanima = null;
+      mik.classList.remove("acik"); mik.textContent = "🎙️";
+      durum.textContent = "Durduruldu. Devam etmek için dokunun.";
+      ara.textContent = "";
+      try { kilit?.release(); } catch { /* yok say */ }
+    }
+    mik.onclick = () => dinliyor ? durdur() : baslat();
+
+    // ---- Canlı akış: çeviriyi ve "Anlamadım" bildirimlerini al ----
+    const son = $("#son"), baglanti = $("#baglanti");
+    let bildirimZaman = null;
+    function akisAc() {
+      const es = new EventSource(`/api/canli/akis?rol=ogretmen&ad=telefon&k=${encodeURIComponent(AS.anahtar || "")}`);
+      es.onopen = () => { baglanti.textContent = "🟢 tahtaya bağlı"; baglanti.className = "rozet yesil"; };
+      es.onerror = () => { baglanti.textContent = "🔴 bağlantı yok"; baglanti.className = "rozet kirmizi"; };
+      es.onmessage = (m) => {
+        let o; try { o = JSON.parse(m.data); } catch { return; }
+        if (o.tur === "parca") {
+          const p = o.veri;
+          son.replaceChildren(el("div", { class: "tr" }, p.tr));
+          for (const d of diller) {
+            const c = p.ceviriler?.[d];
+            if (c?.metin) son.append(el("div", { dir: rtlMi(d) ? "rtl" : "ltr" }, `${dilBilgi(d).bayrak} ${c.metin}`));
+          }
+        } else if (o.tur === "anlamadim") {
+          const v = o.veri;
+          document.querySelector(".bildirim-k")?.remove();
+          document.body.append(el("div", { class: "bildirim-k" }, `🙋 ${v.ad || "Bir öğrenci"} (${dilBilgi(v.dil).ad}) tekrar istiyor`));
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          clearTimeout(bildirimZaman);
+          bildirimZaman = setTimeout(() => document.querySelector(".bildirim-k")?.remove(), 6000);
+        } else if (o.tur === "overlay") {
+          ayar = o.veri; ayarCiz();
+        } else if (o.tur === "durum" && o.veri?.tahtaDilleri) {
+          diller = o.veri.tahtaDilleri; dilleriCiz();
+        }
+      };
+    }
+    if (AS.anahtar) akisAc();
+  })();
+  </script>
+</body>
+</html>

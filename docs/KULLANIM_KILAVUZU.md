@@ -26,8 +26,23 @@
 6. Bir öğrenci **🙋 Anlamadım** düğmesine basarsa ekranda adıyla bildirim görünür. O cümleyi daha basit anlatabilirsiniz.
 7. Ders sonunda **💾 Ders notunu indir** ile Türkçe ve çevirili dökümü kaydedip öğrenciye verebilirsiniz.
 
+### Öğretmen telefonu + köşe altyazısı (Pardus tahtalar için önerilir)
+
+1. Canlı Ders sayfasındaki **📱 Öğretmen telefonu ile anlat** QR kodunu telefonunuzla okutun.
+2. İlk seferde çıkan güvenlik uyarısında **Gelişmiş → Devam et** deyin.
+3. Telefonda büyük 🎙️ düğmesine basın ve dersi anlatın.
+4. Çeviri, tahtanın köşesinde küçük bir altyazı penceresinde görünür. Ders içeriği kapanmaz.
+5. Telefondan şunları değiştirebilirsiniz:
+   - altyazının dili, konumu ve rengi;
+   - yazı boyutu;
+   - görünürlüğü (gizle / göster).
+
+   **Otomatik renk** seçiliyse altyazı, arkasındaki içerik açıksa koyu, koyuysa açık kutu olur.
+
+Ayrıntılar için: [Pardus Kurulum Rehberi](PARDUS_KURULUM.md). Windows tahtalarda köşe altyazısı yoktur; **🖥️ Akıllı tahtada tam ekran** modunu kullanın.
+
 **İpuçları:**
-- Kısa ve net cümleler kurun; mümkünse yaka mikrofonu kullanın.
+- Kısa ve net cümleler kurun. Öğretmen telefonu yaka mikrofonu işini görür.
 - Mikrofon kullanamıyorsanız cümleyi metin kutusuna yazıp Enter'a basın.
 - Öğrenci telefonlarının **aynı Wi-Fi ağına** bağlı olması gerekir.
 

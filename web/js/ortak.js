@@ -56,6 +56,7 @@ function anahtarCipleri(anahtarlar, dil) {
 // ---------- API ----------
 async function api(yol, secenek = {}) {
   const ayar = { method: secenek.method || (secenek.govde ? "POST" : "GET"), headers: {} };
+  if (AS.anahtar) ayar.headers["X-Ogretmen-Anahtar"] = AS.anahtar; // eşleştirilmiş öğretmen telefonu
   if (secenek.govde !== undefined) { ayar.body = JSON.stringify(secenek.govde); ayar.headers["Content-Type"] = "application/json"; }
   const r = await fetch(yol, ayar);
   const v = await r.json().catch(() => ({}));

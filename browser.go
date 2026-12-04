@@ -34,6 +34,16 @@ func tarayiciAc(url string) {
 	case "darwin":
 		_ = exec.Command("open", url).Start()
 	default:
+		// Pardus/Linux: Google Chrome tercih edilir (ses tanıma ve doğal sesler),
+		// yoksa Chromium; o da yoksa varsayılan tarayıcı (Pardus'ta Firefox).
+		// Tahtadaki mikrofon yerine öğretmen telefonu kullanıldığında Firefox da yeterlidir.
+		for _, ad := range []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge"} {
+			if yol, err := exec.LookPath(ad); err == nil {
+				if exec.Command(yol, "--app="+url, "--start-maximized").Start() == nil {
+					return
+				}
+			}
+		}
 		_ = exec.Command("xdg-open", url).Start()
 	}
 }

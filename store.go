@@ -65,6 +65,7 @@ type Depo struct {
 	ayarlar Ayarlar
 	veri    veriDosyasi
 	sayac   int64
+	overlay *OverlayAyar
 }
 
 func YeniDepo(klasor string) (*Depo, error) {

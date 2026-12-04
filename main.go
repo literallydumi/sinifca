@@ -7,20 +7,23 @@
 package main
 
 import (
+	"crypto/tls"
 	"embed"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"time"
 )
 
-const surum = "1.0.0"
+const surum = "1.1.0"
 
 //go:embed web
 var webFS embed.FS
@@ -29,6 +32,8 @@ func main() {
 	port := flag.Int("port", 8765, "sunucu portu")
 	tarayiciYok := flag.Bool("tarayici-acma", false, "tarayıcıyı otomatik açma")
 	veriKlasoru := flag.String("veri", "", "verilerin saklanacağı klasör (boşsa exe'nin yanında)")
+	httpsKapali := flag.Bool("https-kapali", false, "öğretmen telefonu için HTTPS bağlantısını açma")
+	overlayAc := flag.Bool("overlay", runtime.GOOS == "linux", "tahtada köşe altyazı penceresini aç (Pardus/Linux)")
 	flag.Parse()
 
 	if *veriKlasoru == "" {
@@ -50,6 +55,12 @@ func main() {
 
 	webIcerik, _ := fs.Sub(webFS, "web")
 	srv := YeniSunucu(store, ceviri, yz, canli, sozluk, http.FS(webIcerik))
+	if k, err := ogretmenAnahtariYukle(*veriKlasoru); err == nil {
+		srv.anahtarDeg.Store(k)
+	} else {
+		log.Printf("Öğretmen anahtarı oluşturulamadı: %v", err)
+	}
+	srv.overlayYon = YeniOverlayYonetici(*veriKlasoru)
 
 	// Port doluysa sıradaki boş portu dene.
 	var ln net.Listener
@@ -66,7 +77,39 @@ func main() {
 
 	yerelAdres := fmt.Sprintf("http://localhost:%d", *port)
 	srv.port = *port
-	baslikYaz(yerelAdres, srv.agAdresleri(), *veriKlasoru)
+	handler := srv.Router()
+
+	// Öğretmen telefonunun mikrofonu için HTTPS (telefon tarayıcıları mikrofonu
+	// yalnızca güvenli bağlantıda açar).
+	if !*httpsKapali {
+		if sert, err := sertifikaHazirla(*veriKlasoru, yerelIPler()); err != nil {
+			log.Printf("HTTPS sertifikası üretilemedi: %v", err)
+		} else {
+			for i := 1; i < 20; i++ {
+				tln, err := net.Listen("tcp", ":"+strconv.Itoa(*port+i))
+				if err != nil {
+					continue
+				}
+				srv.httpsPort = *port + i
+				hs := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second,
+					TLSConfig: &tls.Config{Certificates: []tls.Certificate{sert}, MinVersion: tls.VersionTLS12},
+					ErrorLog:  log.New(io.Discard, "", 0)} // kendinden imzalı sertifika uyarılarını yazma
+				go func() { _ = hs.Serve(tls.NewListener(tln, hs.TLSConfig)) }()
+				break
+			}
+		}
+	}
+
+	baslikYaz(yerelAdres, srv.agAdresleri(), srv.telefonAdresleri(), *veriKlasoru)
+
+	if *overlayAc {
+		go func() {
+			time.Sleep(300 * time.Millisecond)
+			if err := srv.overlayYon.Baslat(fmt.Sprintf("http://127.0.0.1:%d", *port)); err != nil {
+				fmt.Println("  Köşe altyazı penceresi açılamadı: " + err.Error())
+			}
+		}()
+	}
 
 	if !*tarayiciYok {
 		go func() {
@@ -75,7 +118,7 @@ func main() {
 		}()
 	}
 
-	httpSrv := &http.Server{Handler: srv.Router(), ReadHeaderTimeout: 10 * time.Second}
+	httpSrv := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}
 	if err := httpSrv.Serve(ln); err != nil {
 		log.Fatal(err)
 	}
@@ -89,7 +132,7 @@ func varsayilanVeriKlasoru() string {
 	return filepath.Join(filepath.Dir(exe), "AkilliSinifVerileri")
 }
 
-func baslikYaz(yerel string, ag []string, veri string) {
+func baslikYaz(yerel string, ag, telefon []string, veri string) {
 	fmt.Println("==============================================================")
 	fmt.Println("   AKILLI SINIF VE DİL ASİSTANI  — sürüm " + surum)
 	fmt.Println("   Eğitim ve Öğrenmenin Geleceği")
@@ -98,6 +141,9 @@ func baslikYaz(yerel string, ag []string, veri string) {
 	fmt.Println("  Öğretmen ekranı  : " + yerel)
 	for _, a := range ag {
 		fmt.Println("  Öğrenci bağlantısı (aynı Wi-Fi): " + a + "/ogrenci.html")
+	}
+	for _, t := range telefon {
+		fmt.Println("  Öğretmen telefonu (mikrofon): " + t)
 	}
 	fmt.Println("  Veri klasörü     : " + veri)
 	fmt.Println()

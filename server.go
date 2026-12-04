@@ -2,15 +2,18 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -22,6 +25,11 @@ type Sunucu struct {
 	sozluk   *Sozluk
 	statik   http.FileSystem
 	port     int
+
+	// Öğretmen telefonu ve tahta altyazı penceresi
+	anahtarDeg atomic.Value // string: öğretmen anahtarı (QR ile telefona aktarılır)
+	httpsPort  int          // telefon mikrofonu için güvenli bağlantı portu (0 = kapalı)
+	overlayYon *OverlayYonetici
 }
 
 func YeniSunucu(d *Depo, c *Cevirmen, y *YZ, cd *CanliDers, s *Sozluk, statik http.FileSystem) *Sunucu {
@@ -61,18 +69,24 @@ func (s *Sunucu) Router() http.Handler {
 	mux.HandleFunc("POST /api/kelimeler", s.kelimePost)
 	mux.HandleFunc("DELETE /api/kelimeler", s.kelimeSil)
 
+	mux.HandleFunc("GET /api/overlay", s.overlayGet)
+	mux.HandleFunc("POST /api/overlay", s.overlayPost)
+	mux.HandleFunc("POST /api/overlay/baslat", s.overlayBaslat)
+	mux.HandleFunc("POST /api/ogretmen-anahtari/yenile", s.anahtarYenile)
+
 	mux.Handle("/", http.FileServer(s.statik))
-	return guvenlik(mux)
+	return s.guvenlik(mux)
 }
 
 // guvenlik yönetim uçlarını (ayarlar, öğrenci verisi silme vb.) yalnızca
-// öğretmen bilgisayarından erişilebilir kılar. Öğrenci cihazları ağ üzerinden
-// sadece canlı ders ve çeviri uçlarını kullanabilir.
-func guvenlik(next http.Handler) http.Handler {
+// öğretmene açar: öğretmen bilgisayarı (localhost) ya da öğretmen anahtarını
+// taşıyan cihaz (QR ile eşleşen öğretmen telefonu). Öğrenci cihazları ağ
+// üzerinden sadece canlı ders ve çeviri uçlarını kullanabilir.
+func (s *Sunucu) guvenlik(next http.Handler) http.Handler {
 	ogrenciyeAcik := []string{"/api/canli/akis", "/api/canli/anlamadim", "/api/canli/gecmis", "/api/ceviri", "/api/bilgi"}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		if strings.HasPrefix(r.URL.Path, "/api/") && !yerelMi(r) {
+		if strings.HasPrefix(r.URL.Path, "/api/") && !s.ogretmenMi(r) {
 			izin := false
 			for _, p := range ogrenciyeAcik {
 				if r.URL.Path == p {
@@ -80,12 +94,29 @@ func guvenlik(next http.Handler) http.Handler {
 				}
 			}
 			if !izin {
-				jsonHata(w, http.StatusForbidden, "Bu işlem yalnızca öğretmen bilgisayarından yapılabilir.")
+				jsonHata(w, http.StatusForbidden, "Bu işlem yalnızca öğretmen bilgisayarından ya da eşleştirilmiş öğretmen telefonundan yapılabilir.")
 				return
 			}
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// ogretmenMi isteğin öğretmen bilgisayarından ya da doğru öğretmen anahtarını
+// taşıyan bir cihazdan geldiğini kontrol eder.
+func (s *Sunucu) ogretmenMi(r *http.Request) bool {
+	if yerelMi(r) {
+		return true
+	}
+	anahtar := s.anahtar()
+	if anahtar == "" {
+		return false
+	}
+	k := r.Header.Get("X-Ogretmen-Anahtar")
+	if k == "" {
+		k = r.URL.Query().Get("k")
+	}
+	return k != "" && subtle.ConstantTimeCompare([]byte(k), []byte(anahtar)) == 1
 }
 
 func yerelMi(r *http.Request) bool {
@@ -135,13 +166,23 @@ func (s *Sunucu) agAdresleri() []string {
 
 func (s *Sunucu) bilgi(w http.ResponseWriter, r *http.Request) {
 	a := s.depo.Ayarlar()
-	jsonYaz(w, map[string]any{
+	cevap := map[string]any{
 		"surum":       surum,
 		"agAdresleri": s.agAdresleri(),
 		"yzHazir":     s.yz.Hazir(),
 		"okulAdi":     a.OkulAdi,
-		"ogretmen":    yerelMi(r),
-	})
+		"ogretmen":    s.ogretmenMi(r),
+	}
+	if yerelMi(r) {
+		// Öğretmen telefonu bağlantısı yalnızca tahta/öğretmen bilgisayarına gösterilir.
+		cevap["telefonAdresleri"] = s.telefonAdresleri()
+		acik, durum := false, "kullanılamıyor"
+		if s.overlayYon != nil {
+			acik, durum = s.overlayYon.Durum()
+		}
+		cevap["overlay"] = map[string]any{"acik": acik, "durum": durum, "destek": runtime.GOOS != "windows"}
+	}
+	jsonYaz(w, cevap)
 }
 
 func (s *Sunucu) ceviriGet(w http.ResponseWriter, r *http.Request) {
@@ -207,7 +248,7 @@ func (s *Sunucu) canliAkis(w http.ResponseWriter, r *http.Request) {
 	if rol == "" {
 		rol = "ogrenci"
 	}
-	if rol != "ogrenci" && !yerelMi(r) {
+	if rol != "ogrenci" && !s.ogretmenMi(r) {
 		rol = "ogrenci"
 	}
 	ad := strings.TrimSpace(q.Get("ad"))
@@ -556,4 +597,84 @@ func (s *Sunucu) kelimeSil(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jsonYaz(w, map[string]bool{"tamam": true})
+}
+
+// ---------------------------------------------------------------------------
+// Öğretmen telefonu ve tahta köşe altyazısı
+// ---------------------------------------------------------------------------
+
+// telefonAdresleri öğretmen telefonunun açacağı mikrofon sayfasının adresleridir.
+func (s *Sunucu) anahtar() string {
+	k, _ := s.anahtarDeg.Load().(string)
+	return k
+}
+
+func (s *Sunucu) telefonAdresleri() []string {
+	anahtar := s.anahtar()
+	if anahtar == "" {
+		return nil
+	}
+	var out []string
+	for _, ip := range yerelIPler() {
+		if s.httpsPort > 0 {
+			out = append(out, fmt.Sprintf("https://%s:%d/mikrofon.html?k=%s", ip, s.httpsPort, anahtar))
+		} else {
+			out = append(out, fmt.Sprintf("http://%s:%d/mikrofon.html?k=%s", ip, s.port, anahtar))
+		}
+	}
+	return out
+}
+
+func (s *Sunucu) overlayGet(w http.ResponseWriter, r *http.Request) {
+	jsonYaz(w, s.depo.Overlay())
+}
+
+// overlayPost ayarları günceller. Gövdede yalnızca değişen alanların olması yeterlidir.
+func (s *Sunucu) overlayPost(w http.ResponseWriter, r *http.Request) {
+	o := s.depo.Overlay()
+	if err := govdeOku(r, &o); err != nil {
+		jsonHata(w, 400, "geçersiz ayar")
+		return
+	}
+	o, err := s.depo.OverlayKaydet(o)
+	if err != nil {
+		jsonHata(w, 500, "ayar kaydedilemedi: "+err.Error())
+		return
+	}
+	s.canli.yayinla(Olay{Tur: "overlay", Veri: o})
+	jsonYaz(w, o)
+}
+
+func (s *Sunucu) overlayBaslat(w http.ResponseWriter, r *http.Request) {
+	if s.overlayYon == nil {
+		jsonHata(w, 400, "altyazı penceresi bu sürümde kullanılamıyor")
+		return
+	}
+	// Pencere tahtaya bağlanırken her zaman yerel adresi kullanır.
+	if err := s.overlayYon.Baslat(fmt.Sprintf("http://127.0.0.1:%d", s.port)); err != nil {
+		jsonHata(w, 400, err.Error())
+		return
+	}
+	// Gizli durumdaysa görünür yap.
+	if o := s.depo.Overlay(); o.Gizli {
+		o.Gizli = false
+		if o, err := s.depo.OverlayKaydet(o); err == nil {
+			s.canli.yayinla(Olay{Tur: "overlay", Veri: o})
+		}
+	}
+	jsonYaz(w, map[string]any{"tamam": true})
+}
+
+func (s *Sunucu) anahtarYenile(w http.ResponseWriter, r *http.Request) {
+	if !yerelMi(r) {
+		jsonHata(w, 403, "Anahtar yalnızca öğretmen bilgisayarından yenilenebilir.")
+		return
+	}
+	k, err := ogretmenAnahtariYenile(s.depo.klasor)
+	if err != nil {
+		jsonHata(w, 500, err.Error())
+		return
+	}
+	s.anahtarDeg.Store(k)
+	jsonYaz(w, map[string]any{"telefonAdresleri": s.telefonAdresleri()})
 }

@@ -1,4 +1,4 @@
-name: Windows exe derle
+name: Windows exe ve Pardus paketi derle
 
 on:
   push:
@@ -33,3 +33,24 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: AkilliSinifAsistani.exe
+
+  pardus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Testler
+        run: go test ./...
+      - name: Pardus (.deb) paketleri
+        run: ./paketle-pardus.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AkilliSinif-Pardus
+          path: dist/*.deb
+      - name: Sürüm yayınla
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.deb

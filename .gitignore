@@ -1,3 +1,4 @@
 AkilliSinifVerileri/
 *.syso
 *.tmp
+__pycache__/

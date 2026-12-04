@@ -36,12 +36,15 @@ AS.sayfalar.canli = {
     const qrKutu = el("div", { class: "qr" });
     const adresYazi = el("div", { class: "kucuk" });
 
-    st.ui = { mikrofon, durumYazi, araMetin, dokum, anahtarKutu, bildirimler, bagliKutu };
+    st.ui = { mikrofon, durumYazi, araMetin, dokum, anahtarKutu, bildirimler, bagliKutu, dilKutulari };
 
     mikrofon.onclick = () => st.dinliyor ? this.durdur() : this.baslat();
 
+    const telefonKart = this.telefonKarti();
+
     kap.append(
-      !sesTanimaVarMi() ? sesTanimaUyarisi() : null,
+      !sesTanimaVarMi() && !(AS.bilgi.telefonAdresleri || []).length ? sesTanimaUyarisi() : null,
+      telefonKart,
       el("div", { class: "izgara iki" },
         el("div", { class: "kart yigin" },
           el("h2", {}, "1. Öğretmen konuşur"),
@@ -92,6 +95,57 @@ AS.sayfalar.canli = {
     st.akis.onmessage = (e) => this.olay(JSON.parse(e.data));
   },
 
+  // Öğretmen telefonu (mikrofon) eşleştirme QR kodu ve tahta köşe altyazısı kontrolü
+  telefonKarti() {
+    const adresler = AS.bilgi.telefonAdresleri || [];
+    const ov = AS.bilgi.overlay || {};
+    const qrKutu = el("div", { class: "qr" });
+    const sag = el("div", { class: "yigin", style: { flex: 1, minWidth: "240px" } });
+    if (adresler.length) {
+      const qr = qrcode(0, "M"); qr.addData(adresler[0]); qr.make();
+      qrKutu.innerHTML = qr.createImgTag(4, 8);
+      qrKutu.querySelector("img").alt = "Öğretmen telefonu QR kodu";
+    } else qrKutu.classList.add("gizli");
+
+    sag.append(
+      el("ol", { class: "kucuk", style: { margin: 0, paddingLeft: "18px" } },
+        el("li", {}, "Telefonunuzu okul Wi-Fi'ına bağlayın ve bu QR kodu kamerayla okutun (Android: Chrome, iPhone: Safari)."),
+        el("li", {}, "\"Bağlantınız gizli değil\" uyarısında ", el("b", {}, "Gelişmiş → Devam et"), " deyin (okul içi güvenli bağlantı, bir kez sorulur)."),
+        el("li", {}, "Büyük mikrofon düğmesine basın, mikrofona izin verin ve dersi anlatın. Çeviri tahtanın köşesinde belirir.")),
+      adresler.length ? el("div", { class: "soluk kucuk", style: { wordBreak: "break-all" } }, adresler[0].replace(/\?k=.*/, "")) :
+        el("div", { class: "bilgi uyari" }, "Tahta bir ağa bağlı görünmüyor. Telefonun bağlanabilmesi için tahtayı okul ağına bağlayın.")
+    );
+
+    // Köşe altyazısı (Pardus/Linux tahtalar)
+    const ovDurum = el("span", { class: "rozet " + (ov.acik ? "yesil" : "") }, ov.acik ? "köşe altyazısı açık" : "köşe altyazısı kapalı");
+    const ovAyar = async (degisen) => { try { await api("/api/overlay", { govde: degisen }); bildir("Altyazı güncellendi"); } catch (e) { bildir(e.message); } };
+    const konumSec = el("select", { "aria-label": "Altyazı konumu", onchange: (e) => ovAyar({ konum: e.target.value }) },
+      ...[["sag-alt", "↘ Sağ alt"], ["sol-alt", "↙ Sol alt"], ["sag-ust", "↗ Sağ üst"], ["sol-ust", "↖ Sol üst"], ["alt-orta", "↓ Alt orta"], ["ust-orta", "↑ Üst orta"]]
+        .map(([v, t]) => el("option", { value: v }, t)));
+    const renkSec = el("select", { "aria-label": "Altyazı rengi", onchange: (e) => ovAyar({ renk: e.target.value }) },
+      ...[["otomatik", "🎨 Otomatik (arka plana göre)"], ["koyu", "⬛ Koyu"], ["acik", "⬜ Açık"], ["kontrast", "🟨 Yüksek kontrast"], ["mavi", "🟦 Mavi"], ["yesil", "🟩 Yeşil"], ["seffaf", "🔲 Saydam (gölgeli yazı)"]]
+        .map(([v, t]) => el("option", { value: v }, t)));
+    api("/api/overlay").then(o => { konumSec.value = o.konum; renkSec.value = o.renk; }).catch(() => {});
+
+    const ovKutu = ov.destek === false
+      ? el("div", { class: "soluk kucuk" }, "Köşe altyazı penceresi Pardus/Linux tahtalarda çalışır. Windows'ta \"Akıllı tahtada tam ekran\" düğmesini kullanın.")
+      : el("div", { class: "yigin" },
+        el("div", { class: "satir" }, ovDurum,
+          el("button", { class: "dugme mini", onclick: async () => {
+            try { await api("/api/overlay/baslat", { govde: {} }); ovDurum.textContent = "köşe altyazısı açık"; ovDurum.className = "rozet yesil"; }
+            catch (e) { bildir(e.message); }
+          } }, "📺 Köşe altyazısını aç / göster")),
+        el("div", { class: "satir" }, konumSec, renkSec),
+        el("div", { class: "soluk kucuk" }, "Altyazı penceresini parmağınızla sürükleyebilir, sağ tıklayarak (ya da basılı tutarak) ayarlarını değiştirebilirsiniz."));
+
+    return el("div", { class: "kart yigin", style: { marginBottom: "16px" } },
+      el("div", { class: "satir ara" }, el("h2", {}, "📱 Öğretmen telefonu ile anlat"), el("span", { class: "rozet mavi" }, "Tavsiye edilen")),
+      el("p", { class: "soluk kucuk", style: { margin: 0 } }, "Tahtanın mikrofonu sınıfın arkasından iyi duymaz. Telefonunuz yakanızda/cebinizde mikrofon olur; söyledikleriniz tahtanın köşesinde seçtiğiniz dilde altyazı olarak görünür, ders içeriği kapanmaz."),
+      el("div", { class: "satir", style: { alignItems: "flex-start" } }, qrKutu, sag),
+      el("h3", {}, "📺 Tahtadaki köşe altyazısı"),
+      ovKutu);
+  },
+
   kapat() {
     const st = this.durum;
     if (!st) return;
@@ -123,7 +177,14 @@ AS.sayfalar.canli = {
   },
 
   durumGuncelle(d) {
-    const ui = this.durum.ui;
+    const st = this.durum, ui = st.ui;
+    // Diller öğretmen telefonundan değiştirilmiş olabilir: kutuları eşitle.
+    if (Array.isArray(d.tahtaDilleri) && d.tahtaDilleri.length && d.tahtaDilleri.join() !== st.diller.join()) {
+      st.diller = d.tahtaDilleri;
+      yerelYaz("tahtaDilleri", st.diller);
+      for (const cb of ui.dilKutulari?.querySelectorAll("input") || []) cb.checked = st.diller.includes(cb.value);
+      this.tahtaGuncelle?.();
+    }
     const og = d.ogrenciler || [];
     ui.bagliKutu.innerHTML = "";
     if (!og.length) ui.bagliKutu.textContent = "Bağlı öğrenci yok.";
