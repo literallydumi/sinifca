@@ -13,10 +13,10 @@ Bu rehber, Pardus yüklü etkileşimli tahtalar (MEB ETAP / Pardus 21–23) içi
 
 ## 1. Kurulum (bir kez)
 
-1. `sinifca_1.2.0_amd64.deb` dosyasını USB bellekle tahtaya kopyalayın.
+1. `sinifca_1.0.0_amd64.deb` dosyasını USB bellekle tahtaya kopyalayın.
 2. Dosyaya çift tıklayın ve **Yükle** deyin. Bu işlem için yönetici şifresi gerekir. Terminalden kurmak isterseniz:
    ```bash
-   sudo apt install ./sinifca_1.2.0_amd64.deb
+   sudo apt install ./sinifca_1.0.0_amd64.deb
    ```
    Gerekli paketler (`python3`, `python3-gi`, `gir1.2-gtk-3.0`) Pardus'ta zaten yüklüdür. Eksik olan varsa apt kendiliğinden kurar.
 3. Uygulamalar menüsünde **Eğitim → Sınıfça** görünür.

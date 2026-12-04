@@ -32,7 +32,7 @@ Built for a nationwide school competition in Turkey (theme: *The Future of Educa
 
 ```bash
 # Pardus / Debian
-sudo apt install ./sinifca_1.2.0_amd64.deb && sinifca
+sudo apt install ./sinifca_1.0.0_amd64.deb && sinifca
 # From source (Go 1.24+)
 go test ./... && go build -o sinifca .
 ```
@@ -54,7 +54,7 @@ go test ./... && go build -o sinifca .
 
 ### 🐧 Pardus akıllı tahta
 
-1. [`dist/sinifca_1.2.0_amd64.deb`](dist/sinifca_1.2.0_amd64.deb) paketini çift tıklayarak kurun.
+1. [`dist/sinifca_1.0.0_amd64.deb`](dist/sinifca_1.0.0_amd64.deb) paketini çift tıklayarak kurun.
 2. Öğretmen, tahtadaki QR kodu telefonuyla okutur ve dersi telefon mikrofonuyla anlatır.
 3. QR ile birden çok mikrofon eklenebilir. Tahtanın mikrofonu da açıksa **Ses Hakemi** her cümlede en net duyan mikrofonu seçer (tanıma güveni + sinyal/gürültü oranı). Cümleyi ikinci mikrofonla **doğrular**.
 4. Çeviri, tahtanın köşesinde **her zaman üstte duran** bir altyazı penceresinde görünür. Pencerenin rengi arkasındaki içeriğe göre kendini ayarlar.

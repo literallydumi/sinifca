@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-const surum = "1.2.0"
+const surum = "1.0.0"
 
 //go:embed web
 var webFS embed.FS
