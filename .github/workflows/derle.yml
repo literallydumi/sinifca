@@ -1,18 +1,36 @@
 name: Windows exe ve Pardus paketi derle
 
+# Ne zaman çalışır?
+#  - GitHub'da bir sürüm (release) yayınlandığında: dosyaları derleyip o sürüme ekler.
+#  - Bir etiket (ör. v1.1.0 ya da 1.1.0) gönderildiğinde: sürümü oluşturur ve dosyaları ekler.
+#  - Elle: Actions → "Windows exe ve Pardus paketi derle" → Run workflow.
+#    "etiket" kutusuna sürümün etiketini yazın (ör. 1.0.0); dosyalar o sürüme eklenir.
 on:
+  release:
+    types: [published]
   push:
-    tags: ["v*"]
+    tags: ["v*", "[0-9]*"]
   workflow_dispatch:
+    inputs:
+      etiket:
+        description: "Dosyaların ekleneceği sürümün etiketi (ör. 1.0.0). Boş bırakılırsa yalnızca derlenir."
+        required: false
+        default: "1.0.0"
 
 permissions:
   contents: write
+
+env:
+  # Dosyaların ekleneceği sürüm etiketi (boşsa sürüme eklenmez)
+  ETIKET: ${{ github.event.release.tag_name || inputs.etiket || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
 
 jobs:
   derle:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
@@ -28,16 +46,19 @@ jobs:
         with:
           name: Sinifca-Windows
           path: Sinifca.exe
-      - name: Sürüm yayınla
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Sürüme ekle
+        if: env.ETIKET != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.ETIKET }}
           files: Sinifca.exe
 
   pardus:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
@@ -49,8 +70,9 @@ jobs:
         with:
           name: Sinifca-Pardus
           path: dist/*.deb
-      - name: Sürüm yayınla
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Sürüme ekle
+        if: env.ETIKET != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.ETIKET }}
           files: dist/*.deb
