@@ -16,6 +16,17 @@ type Parca struct {
 	Ceviriler  map[string]CeviriSonucu `json:"ceviriler"`
 	Anahtarlar []SozlukKelime          `json:"anahtarlar,omitempty"`
 	Zaman      string                  `json:"zaman"`
+	Kaynak     *KaynakBilgi            `json:"kaynak,omitempty"`
+}
+
+// KaynakBilgi cümlenin hangi mikrofondan alındığını ve doğrulama durumunu anlatır.
+type KaynakBilgi struct {
+	Ad         string   `json:"ad"`
+	Tur        string   `json:"tur"`
+	Puan       int      `json:"puan"`                // 0-100 ses kalitesi puanı
+	Adaylar    int      `json:"adaylar"`             // aynı cümleyi duyan mikrofon sayısı
+	Dogrulama  string   `json:"dogrulama,omitempty"` // metin, ses, yok
+	Dogrulayan []string `json:"dogrulayan,omitempty"`
 }
 
 type Olay struct {
@@ -60,11 +71,21 @@ func (cd *CanliDers) AbonelikBitir(a *abone) {
 	cd.durumYayinla()
 }
 
-func (cd *CanliDers) yayinla(o Olay) {
+func (cd *CanliDers) yayinla(o Olay) { cd.yayinlaSecerek(o, nil) }
+
+// yayinlaOgretmene olayı öğrenci olmayan ekranlara (tahta, öğretmen) iletir.
+func (cd *CanliDers) yayinlaOgretmene(o Olay) {
+	cd.yayinlaSecerek(o, func(a *abone) bool { return a.rol != "ogrenci" })
+}
+
+func (cd *CanliDers) yayinlaSecerek(o Olay, uygun func(*abone) bool) {
 	b, _ := json.Marshal(o)
 	cd.mu.Lock()
 	defer cd.mu.Unlock()
 	for a := range cd.aboneler {
+		if uygun != nil && !uygun(a) {
+			continue
+		}
 		select {
 		case a.kanal <- b:
 		default: // yavaş istemci: olayı atla, sunucuyu kilitleme
@@ -125,6 +146,11 @@ func (cd *CanliDers) AraMetin(metin string) {
 
 // ParcaEkle tamamlanmış bir cümleyi tüm gerekli dillere paralel çevirip yayınlar.
 func (cd *CanliDers) ParcaEkle(ctx context.Context, metin string) Parca {
+	return cd.ParcaEkleKaynakli(ctx, metin, nil)
+}
+
+// ParcaEkleKaynakli ParcaEkle ile aynıdır; ek olarak mikrofon bilgisini taşır.
+func (cd *CanliDers) ParcaEkleKaynakli(ctx context.Context, metin string, kaynak *KaynakBilgi) Parca {
 	diller := cd.gerekliDiller()
 	sonuclar := make(map[string]CeviriSonucu, len(diller))
 	var smu sync.Mutex
@@ -151,6 +177,7 @@ func (cd *CanliDers) ParcaEkle(ctx context.Context, metin string) Parca {
 		Ceviriler:  sonuclar,
 		Anahtarlar: cd.cevirmen.sozluk.AnahtarKelimeler(metin),
 		Zaman:      time.Now().Format("15:04:05"),
+		Kaynak:     kaynak,
 	}
 	cd.parcalar = append(cd.parcalar, p)
 	if len(cd.parcalar) > 300 {

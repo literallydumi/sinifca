@@ -39,6 +39,8 @@
 
    **Otomatik renk** seçiliyse altyazı, arkasındaki içerik açıksa koyu, koyuysa açık kutu olur.
 
+Tahtanın kendi mikrofonunu da açarsanız **Ses Hakemi** devreye girer. Her cümlede en net duyan mikrofon seçilir. Cümle ikinci mikrofonla doğrulanır; döküm satırında "✅ doğrulandı" etiketi görünür.
+
 Ayrıntılar için: [Pardus Kurulum Rehberi](PARDUS_KURULUM.md). Windows tahtalarda köşe altyazısı yoktur; **🖥️ Akıllı tahtada tam ekran** modunu kullanın.
 
 **İpuçları:**

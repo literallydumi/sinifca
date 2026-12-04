@@ -13,10 +13,10 @@ Bu rehber, Pardus yüklü etkileşimli tahtalar (MEB ETAP / Pardus 21–23) içi
 
 ## 1. Kurulum (bir kez)
 
-1. `akilli-sinif_1.1.0_amd64.deb` dosyasını USB bellekle tahtaya kopyalayın.
+1. `akilli-sinif_1.2.0_amd64.deb` dosyasını USB bellekle tahtaya kopyalayın.
 2. Dosyaya çift tıklayın ve **Yükle** deyin. Bu işlem için yönetici şifresi gerekir. Terminalden kurmak isterseniz:
    ```bash
-   sudo apt install ./akilli-sinif_1.1.0_amd64.deb
+   sudo apt install ./akilli-sinif_1.2.0_amd64.deb
    ```
    Gerekli paketler (`python3`, `python3-gi`, `gir1.2-gtk-3.0`) Pardus'ta zaten yüklüdür. Eksik olan varsa apt kendiliğinden kurar.
 3. Uygulamalar menüsünde **Eğitim → Akıllı Sınıf ve Dil Asistanı** görünür.
@@ -37,6 +37,29 @@ Bu rehber, Pardus yüklü etkileşimli tahtalar (MEB ETAP / Pardus 21–23) içi
 5. Çeviri birkaç saniye içinde tahtanın köşesinde görünür.
 
 Telefon sayfası açıkken ekran kapanmaz. Telefonu göğüs cebinize koyabilirsiniz.
+
+### 🎚️ Birden çok mikrofon ve Ses Hakemi
+
+QR kodla istediğiniz kadar mikrofon ekleyebilirsiniz: öğretmen telefonu, yardımcı öğretmenin telefonu, sınıfın arkasındaki bir telefon. Tahtanın kendi mikrofonunu da Canlı Ders sayfasındaki 🎙️ düğmesiyle açın.
+
+Her cümlede **Ses Hakemi** şunları yapar:
+
+1. Aynı cümleyi duyan bütün mikrofonları yaklaşık 1,3 saniye bekler.
+2. Her mikrofonu puanlar:
+   - **tanıma güveni** (%50),
+   - **sinyal/gürültü oranı** (%35): her mikrofon kendi ortam gürültüsünü sürekli öğrenir,
+   - **cümlenin bütünlüğü** (%15).
+3. **En yüksek puanlı** cümleyi tahtaya ve öğrencilere gönderir. Aynı cümle iki kez gösterilmez.
+4. Cümleyi **doğrular**:
+   - `✅ 2 mikrofon aynı cümleyi duydu`: başka bir mikrofon da aynı cümleyi yazıya döktü.
+   - `✅ Tahta sesi doğruladı`: tahtanın tarayıcısı yazıya dökemese bile (Pardus'taki Firefox) tahta mikrofonu o anda konuşma duydu.
+   - `⚠️ diğer mikrofonlar duymadı`: cümle başka hiçbir mikrofonda duyulmadı.
+
+Mikrofonların canlı seviye çubukları, kazanma sayıları ve "şu an seçili" mikrofon hem tahtada hem telefonda görünür.
+
+**Sıkı doğrulama** kutusu işaretlenirse tahta mikrofonu konuşma duymadığında telefondan gelen cümle yayınlanmaz. Böylece sınıf dışından (ör. QR kodun fotoğrafını çeken biri) metin gönderilemez.
+
+> Tahtada Google Chrome kuruluysa tahta mikrofonu da yazıya döker ve hakeme tam aday olarak katılır. Firefox ya da Chromium'da yalnızca sesi ölçer ve doğrulama yapar.
 
 ### Telefondan yapılabilenler
 

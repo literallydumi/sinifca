@@ -13,7 +13,10 @@ AS.sayfalar.canli = {
 
     // ---- Sol: kontrol paneli
     const mikrofon = el("button", { class: "mikrofon", title: "Dinlemeyi başlat / durdur", "aria-label": "Mikrofon" }, "🎙️");
-    const durumYazi = el("div", { class: "soluk" }, "Başlatmak için mikrofona basın ve Türkçe konuşun.");
+    const durumYazi = el("div", { class: "soluk" }, "Tahta mikrofonunu açmak için 🎙️ düğmesine basın.");
+    const seviye = el("span");
+    const seviyeCubugu = el("span", { class: "mik-cubuk", title: "Tahta mikrofonu ses seviyesi" }, seviye);
+    const mikListe = el("div", { class: "yigin" });
     const araMetin = el("div", { class: "ara-metin" });
     const elleMetin = el("input", { type: "text", placeholder: "…ya da cümleyi buraya yazıp Enter'a basın" });
     elleMetin.addEventListener("keydown", (e) => { if (e.key === "Enter" && elleMetin.value.trim()) { this.gonder(elleMetin.value.trim(), true); elleMetin.value = ""; } });
@@ -36,11 +39,11 @@ AS.sayfalar.canli = {
     const qrKutu = el("div", { class: "qr" });
     const adresYazi = el("div", { class: "kucuk" });
 
-    st.ui = { mikrofon, durumYazi, araMetin, dokum, anahtarKutu, bildirimler, bagliKutu, dilKutulari };
+    st.ui = { mikrofon, durumYazi, araMetin, dokum, anahtarKutu, bildirimler, bagliKutu, dilKutulari, seviye, mikListe };
 
-    mikrofon.onclick = () => st.dinliyor ? this.durdur() : this.baslat();
+    mikrofon.onclick = () => st.dinliyor ? this.durdur(true) : this.baslat();
 
-    const telefonKart = this.telefonKarti();
+    const telefonKart = this.telefonKarti(mikListe);
 
     kap.append(
       !sesTanimaVarMi() && !(AS.bilgi.telefonAdresleri || []).length ? sesTanimaUyarisi() : null,
@@ -48,7 +51,7 @@ AS.sayfalar.canli = {
       el("div", { class: "izgara iki" },
         el("div", { class: "kart yigin" },
           el("h2", {}, "1. Öğretmen konuşur"),
-          el("div", { class: "satir" }, mikrofon, el("div", { style: { flex: 1 } }, durumYazi, araMetin)),
+          el("div", { class: "satir" }, mikrofon, el("div", { style: { flex: 1 } }, durumYazi, seviyeCubugu, araMetin)),
           elleMetin,
           el("h3", {}, "Tahtada gösterilecek diller"),
           dilKutulari,
@@ -93,10 +96,13 @@ AS.sayfalar.canli = {
     // Sunucu olay akışı
     st.akis = new EventSource("/api/canli/akis?rol=ogretmen");
     st.akis.onmessage = (e) => this.olay(JSON.parse(e.data));
+
+    // Tahta mikrofonu daha önce açıldıysa (izin verilmişse) otomatik aç: telefon eklenince doğrulama hazır olsun.
+    if (yerelOku("tahtaMikAcik", false)) this.baslat();
   },
 
   // Öğretmen telefonu (mikrofon) eşleştirme QR kodu ve tahta köşe altyazısı kontrolü
-  telefonKarti() {
+  telefonKarti(mikListe) {
     const adresler = AS.bilgi.telefonAdresleri || [];
     const ov = AS.bilgi.overlay || {};
     const qrKutu = el("div", { class: "qr" });
@@ -111,10 +117,18 @@ AS.sayfalar.canli = {
       el("ol", { class: "kucuk", style: { margin: 0, paddingLeft: "18px" } },
         el("li", {}, "Telefonunuzu okul Wi-Fi'ına bağlayın ve bu QR kodu kamerayla okutun (Android: Chrome, iPhone: Safari)."),
         el("li", {}, "\"Bağlantınız gizli değil\" uyarısında ", el("b", {}, "Gelişmiş → Devam et"), " deyin (okul içi güvenli bağlantı, bir kez sorulur)."),
-        el("li", {}, "Büyük mikrofon düğmesine basın, mikrofona izin verin ve dersi anlatın. Çeviri tahtanın köşesinde belirir.")),
+        el("li", {}, "Büyük mikrofon düğmesine basın, mikrofona izin verin ve dersi anlatın. Çeviri tahtanın köşesinde belirir."),
+        el("li", {}, "Birden fazla telefon eklenebilir. Tahtanın mikrofonu da açıksa ", el("b", {}, "Ses Hakemi"), " her cümlede en net duyan mikrofonu seçer ve cümleyi ikinci mikrofonla doğrular.")),
       adresler.length ? el("div", { class: "soluk kucuk", style: { wordBreak: "break-all" } }, adresler[0].replace(/\?k=.*/, "")) :
         el("div", { class: "bilgi uyari" }, "Tahta bir ağa bağlı görünmüyor. Telefonun bağlanabilmesi için tahtayı okul ağına bağlayın.")
     );
+
+    // Sıkı doğrulama: tahta mikrofonu konuşma duymadıysa telefondan gelen cümle yayınlanmaz.
+    const sikiCb = el("input", { type: "checkbox", style: { width: "auto" } });
+    sikiCb.onchange = () => api("/api/mik/ayar", { govde: { sikiDogrulama: sikiCb.checked } }).catch(e => bildir(e.message));
+    const sikiKutu = el("label", { class: "satir kucuk", title: "Sınıfın dışından gönderilen metinleri engeller" }, sikiCb, "Sıkı doğrulama (tahta duymadıysa yayınlama)");
+    this.durum.ui_siki = sikiCb;
+    api("/api/mik").then(v => { mikrofonListesiCiz(mikListe, v, yerelOku("mikId.tahta", "")); sikiCb.checked = !!v.sikiDogrulama; }).catch(() => {});
 
     // Köşe altyazısı (Pardus/Linux tahtalar)
     const ovDurum = el("span", { class: "rozet " + (ov.acik ? "yesil" : "") }, ov.acik ? "köşe altyazısı açık" : "köşe altyazısı kapalı");
@@ -139,9 +153,11 @@ AS.sayfalar.canli = {
         el("div", { class: "soluk kucuk" }, "Altyazı penceresini parmağınızla sürükleyebilir, sağ tıklayarak (ya da basılı tutarak) ayarlarını değiştirebilirsiniz."));
 
     return el("div", { class: "kart yigin", style: { marginBottom: "16px" } },
-      el("div", { class: "satir ara" }, el("h2", {}, "📱 Öğretmen telefonu ile anlat"), el("span", { class: "rozet mavi" }, "Tavsiye edilen")),
+      el("div", { class: "satir ara" }, el("h2", {}, "📱 Mikrofon ekle"), el("span", { class: "rozet mavi" }, "QR ile")),
       el("p", { class: "soluk kucuk", style: { margin: 0 } }, "Tahtanın mikrofonu sınıfın arkasından iyi duymaz. Telefonunuz yakanızda/cebinizde mikrofon olur; söyledikleriniz tahtanın köşesinde seçtiğiniz dilde altyazı olarak görünür, ders içeriği kapanmaz."),
       el("div", { class: "satir", style: { alignItems: "flex-start" } }, qrKutu, sag),
+      el("div", { class: "satir ara" }, el("h3", {}, "🎚️ Mikrofonlar ve Ses Hakemi"), sikiKutu),
+      mikListe,
       el("h3", {}, "📺 Tahtadaki köşe altyazısı"),
       ovKutu);
   },
@@ -157,6 +173,10 @@ AS.sayfalar.canli = {
   olay(o) {
     const st = this.durum;
     if (o.tur === "parca") this.parcaEkle(o.veri);
+    else if (o.tur === "mikrofonlar") {
+      mikrofonListesiCiz(st.ui.mikListe, o.veri, st.mik?.id);
+      if (st.ui_siki) st.ui_siki.checked = !!o.veri.sikiDogrulama;
+    }
     else if (o.tur === "ara") { st.ui.araMetin.textContent = o.veri.tr; if (st.tahta) st.tahta.querySelector(".t-ara").textContent = o.veri.tr; }
     else if (o.tur === "durum") this.durumGuncelle(o.veri);
     else if (o.tur === "temizle") { st.parcalar = []; st.ui.dokum.innerHTML = ""; st.ui.anahtarKutu.innerHTML = ""; this.tahtaGuncelle(); }
@@ -203,7 +223,7 @@ AS.sayfalar.canli = {
       return el("div", { class: "cev", dir: d.rtl ? "rtl" : "ltr" }, el("span", { class: "dil-etiket" }, d.bayrak + " " + d.ad), c.metin);
     });
     st.ui.dokum.append(el("div", { class: "parca" },
-      el("div", { class: "satir ara" }, el("span", { class: "tr" }, p.tr), el("span", { class: "soluk kucuk" }, p.zaman)), cevBloklar));
+      el("div", { class: "satir ara" }, el("span", { class: "tr" }, p.tr), el("span", { class: "soluk kucuk" }, p.zaman)), cevBloklar, kaynakEtiketi(p.kaynak)));
     st.ui.dokum.scrollTop = st.ui.dokum.scrollHeight;
     // Anahtar kelimeler (ders boyunca birikir)
     for (const k of p.anahtarlar || []) {
@@ -219,49 +239,40 @@ AS.sayfalar.canli = {
     catch (e) { if (son) bildir("Gönderilemedi: " + e.message); }
   },
 
-  baslat() {
-    if (!sesTanimaVarMi()) { bildir("Ses tanıma bu tarayıcıda yok. Edge veya Chrome kullanın."); return; }
+  // Tahtanın kendi mikrofonu: Ses Hakemi'ne katılır. Tarayıcı yazıya dökemiyorsa
+  // (Pardus'taki Firefox gibi) yalnızca sesi ölçerek telefonun cümlelerini doğrular.
+  async baslat() {
     const st = this.durum;
-    const r = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
-    r.lang = "tr-TR"; r.continuous = true; r.interimResults = true;
-    let sonAraGonderim = 0;
-    r.onresult = (e) => {
-      let ara = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        if (res.isFinal) {
-          const t = res[0].transcript.trim();
-          if (t) this.gonder(t.charAt(0).toLocaleUpperCase("tr-TR") + t.slice(1), true);
-        } else ara += res[0].transcript;
+    if (!navigator.mediaDevices?.getUserMedia && !sesTanimaVarMi()) { bildir("Bu tarayıcı mikrofona erişemiyor."); return; }
+    st.mik = new MikrofonKaynagi({
+      ad: "Tahta", tur: "tahta",
+      olay: (tur, v) => {
+        if (tur === "durum") st.ui.durumYazi.textContent = v;
+        else if (tur === "hata") st.ui.durumYazi.textContent = "⚠️ " + v;
+        else if (tur === "ara") st.ui.araMetin.textContent = v;
+        else if (tur === "seviye") st.ui.seviye.style.width = Math.round(v.snr * 100) + "%";
       }
-      st.ui.araMetin.textContent = ara;
-      const simdi = Date.now();
-      if (ara && simdi - sonAraGonderim > 400) { sonAraGonderim = simdi; this.gonder(ara, false); }
-    };
-    r.onerror = (e) => {
-      if (e.error === "not-allowed") { bildir("Mikrofon izni verilmedi."); this.durdur(); }
-      else if (e.error === "network") st.ui.durumYazi.textContent = "⚠️ Ses tanıma için internet bağlantısı gerekli.";
-    };
-    // Tarayıcılar sürekli dinlemeyi bir süre sonra keser; otomatik yeniden başlat.
-    r.onend = () => { if (st.dinliyor) { try { r.start(); } catch { /* yok say */ } } };
-    st.tanima = r;
+    });
     st.dinliyor = true;
-    try { r.start(); } catch { /* zaten başlamış */ }
     st.ui.mikrofon.classList.add("dinliyor");
     st.ui.mikrofon.textContent = "⏹️";
-    st.ui.durumYazi.textContent = "Dinliyorum… Doğal hızda, cümle cümle konuşun.";
+    yerelYaz("tahtaMikAcik", true);
+    await st.mik.baslat();
+    if (!st.mik.analiz && !st.mik.tanima) this.durdur();
   },
 
-  durdur() {
+  durdur(kullanici) {
     const st = this.durum;
     if (!st) return;
     st.dinliyor = false;
-    try { st.tanima?.stop(); } catch { /* yok say */ }
-    st.tanima = null;
+    st.mik?.durdur();
+    st.mik = null;
+    if (kullanici) yerelYaz("tahtaMikAcik", false);
     if (st.ui) {
       st.ui.mikrofon.classList.remove("dinliyor");
       st.ui.mikrofon.textContent = "🎙️";
-      st.ui.durumYazi.textContent = "Durduruldu. Devam etmek için mikrofona basın.";
+      st.ui.durumYazi.textContent = "Tahta mikrofonu kapalı. Açmak için 🎙️ düğmesine basın.";
+      st.ui.seviye.style.width = "0";
     }
   },
 
@@ -273,7 +284,7 @@ AS.sayfalar.canli = {
         el("span", {}, "🎓 Canlı Ders Çevirisi"),
         el("span", { class: "t-bildirim", style: { color: "#ffc078" } }),
         el("span", { class: "satir" },
-          el("button", { class: "dugme mini", onclick: () => st.dinliyor ? this.durdur() : this.baslat() }, "🎙️ Başlat/Durdur"),
+          el("button", { class: "dugme mini", onclick: () => st.dinliyor ? this.durdur(true) : this.baslat() }, "🎙️ Başlat/Durdur"),
           el("button", { class: "dugme mini", onclick: () => { document.fullscreenElement && document.exitFullscreen(); st.tahta.remove(); st.tahta = null; } }, "✖ Kapat"))),
       el("div", { class: "alan" }, el("div", { class: "anahtarlar" }), el("div", { class: "t-tr" }), el("div", { class: "t-ara" }), el("div", { class: "t-ceviriler yigin" })));
     document.body.append(st.tahta);

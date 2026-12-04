@@ -52,12 +52,20 @@
     <div class="kart mik-alan">
       <button class="mik-dugme" id="mik" aria-label="Mikrofonu aç/kapat">🎙️</button>
       <div class="mik-durum" id="durum">Derse başlamak için mikrofona dokunun.</div>
+      <span class="mik-cubuk" style="width:70%;height:12px"><span id="seviye"></span></span>
       <div class="ara-k" id="ara"></div>
       <div class="son-k" id="son"><span class="soluk">Son cümle ve çevirisi burada görünecek.</span></div>
       <div class="elle" style="width:100%">
         <input id="elle" type="text" placeholder="Ya da cümleyi yazın…" maxlength="400">
         <button class="dugme" id="elle-gonder">Gönder</button>
       </div>
+    </div>
+
+    <div class="kart">
+      <p class="baslik-k">🎚️ Mikrofonlar ve Ses Hakemi</p>
+      <label class="alan" style="margin-bottom:8px"><span class="soluk">Bu mikrofonun adı</span><input id="mik-ad" maxlength="30"></label>
+      <div class="yigin" id="mik-liste"><div class="soluk kucuk">Mikrofon açılınca listede görünür.</div></div>
+      <p class="soluk" style="font-size:12px;margin:8px 0 0">Birden çok mikrofon açıksa (tahta, başka telefon), her cümlede en net duyan seçilir. Tahta mikrofonu da duyduysa cümle ✅ doğrulanmış sayılır.</p>
     </div>
 
     <div class="kart">
@@ -91,6 +99,7 @@
   </div>
 
   <script src="js/ortak.js"></script>
+  <script src="js/mikrofon.js"></script>
   <script>
   "use strict";
   (async function () {
@@ -196,64 +205,43 @@
     $("#elle-gonder").onclick = elleGonder;
     elle.onkeydown = (e) => { if (e.key === "Enter") elleGonder(); };
 
-    // ---- Mikrofon (sürekli ses tanıma) ----
-    const mik = $("#mik"), durum = $("#durum"), ara = $("#ara");
-    let tanima = null, dinliyor = false, kilit = null, sonAra = 0, hataSayisi = 0;
+    // ---- Mikrofon: ortak modül (ses ölçümü + tanıma + Ses Hakemi) ----
+    const mik = $("#mik"), durum = $("#durum"), ara = $("#ara"), seviye = $("#seviye");
+    const adKutu = $("#mik-ad");
+    adKutu.value = yerelOku("mikAd", "") || ("Telefon " + Math.floor(10 + Math.random() * 90));
+    yerelYaz("mikAd", adKutu.value);
+    let kaynak = null, kilit = null;
+    adKutu.onchange = () => { yerelYaz("mikAd", adKutu.value.trim() || "Telefon"); if (kaynak) { kaynak.ad = adKutu.value.trim() || "Telefon"; kaynak.nabiz(); } };
     async function ekranAcikTut() {
       try { if ("wakeLock" in navigator) kilit = await navigator.wakeLock.request("screen"); } catch { /* desteklenmiyor */ }
     }
-    document.addEventListener("visibilitychange", () => { if (dinliyor && document.visibilityState === "visible") ekranAcikTut(); });
+    document.addEventListener("visibilitychange", () => { if (kaynak && document.visibilityState === "visible") ekranAcikTut(); });
 
-    function baslat() {
-      if (!sesTanimaVarMi()) { bildir("Bu tarayıcıda ses tanıma yok."); return; }
-      const r = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
-      r.lang = "tr-TR"; r.continuous = true; r.interimResults = true;
-      r.onresult = (e) => {
-        hataSayisi = 0;
-        let a = "";
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          const res = e.results[i];
-          if (res.isFinal) {
-            const t = res[0].transcript.trim();
-            if (t) gonder(t.charAt(0).toLocaleUpperCase("tr-TR") + t.slice(1), true);
-          } else a += res[0].transcript;
+    async function baslat() {
+      kaynak = new MikrofonKaynagi({
+        ad: adKutu.value.trim() || "Telefon", tur: "telefon",
+        olay: (tur, v) => {
+          if (tur === "durum") durum.textContent = v;
+          else if (tur === "hata") durum.textContent = "⚠️ " + v;
+          else if (tur === "ara") ara.textContent = v;
+          else if (tur === "son") ara.textContent = "";
+          else if (tur === "seviye") { seviye.style.width = Math.round(v.snr * 100) + "%"; seviye.className = v.konusuyor ? "konusuyor" : ""; }
         }
-        ara.textContent = a;
-        const simdi = Date.now();
-        if (a && simdi - sonAra > 450) { sonAra = simdi; gonder(a, false); }
-      };
-      r.onerror = (e) => {
-        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-          durdur();
-          durum.textContent = "🚫 Mikrofon izni verilmedi. Adres çubuğundaki kilit simgesinden izin verin.";
-        } else if (e.error === "network") {
-          durum.textContent = "⚠️ Ses tanıma için telefonun internet bağlantısı gerekli (mobil veri veya Wi-Fi).";
-        } else if (e.error !== "no-speech" && e.error !== "aborted") {
-          hataSayisi++;
-        }
-      };
-      // Tarayıcı dinlemeyi kendiliğinden kapatır; ders boyunca otomatik yeniden başlat.
-      r.onend = () => {
-        if (!dinliyor) return;
-        setTimeout(() => { if (dinliyor) { try { r.start(); } catch { /* yok say */ } } }, hataSayisi > 3 ? 1500 : 150);
-      };
-      tanima = r; dinliyor = true;
-      try { r.start(); } catch { /* zaten açık */ }
+      });
       mik.classList.add("acik"); mik.textContent = "⏹️";
-      durum.textContent = "🔴 Dinliyorum — normal hızda anlatın.";
+      await kaynak.baslat();
+      if (!kaynak.tanimaVar) durum.textContent = "⚠️ Bu tarayıcı yazıya dökemiyor. Android'de Chrome, iPhone'da Safari kullanın." + (kaynak.analiz ? " (Şimdilik doğrulama mikrofonu olarak sesi dinliyor.)" : "");
       ekranAcikTut();
       if (navigator.vibrate) navigator.vibrate(40);
     }
     function durdur() {
-      dinliyor = false;
-      try { tanima?.stop(); } catch { /* yok say */ }
-      tanima = null;
+      kaynak?.durdur(); kaynak = null;
       mik.classList.remove("acik"); mik.textContent = "🎙️";
       durum.textContent = "Durduruldu. Devam etmek için dokunun.";
-      ara.textContent = "";
+      ara.textContent = ""; seviye.style.width = "0";
       try { kilit?.release(); } catch { /* yok say */ }
     }
-    mik.onclick = () => dinliyor ? durdur() : baslat();
+    mik.onclick = () => kaynak ? durdur() : baslat();
 
     // ---- Canlı akış: çeviriyi ve "Anlamadım" bildirimlerini al ----
     const son = $("#son"), baglanti = $("#baglanti");
@@ -271,6 +259,7 @@
             const c = p.ceviriler?.[d];
             if (c?.metin) son.append(el("div", { dir: rtlMi(d) ? "rtl" : "ltr" }, `${dilBilgi(d).bayrak} ${c.metin}`));
           }
+          son.append(kaynakEtiketi(p.kaynak));
         } else if (o.tur === "anlamadim") {
           const v = o.veri;
           document.querySelector(".bildirim-k")?.remove();
@@ -278,6 +267,8 @@
           if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
           clearTimeout(bildirimZaman);
           bildirimZaman = setTimeout(() => document.querySelector(".bildirim-k")?.remove(), 6000);
+        } else if (o.tur === "mikrofonlar") {
+          mikrofonListesiCiz($("#mik-liste"), o.veri, kaynak?.id || yerelOku("mikId.telefon", ""));
         } else if (o.tur === "overlay") {
           ayar = o.veri; ayarCiz();
         } else if (o.tur === "durum" && o.veri?.tahtaDilleri) {

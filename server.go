@@ -30,11 +30,12 @@ type Sunucu struct {
 	anahtarDeg atomic.Value // string: öğretmen anahtarı (QR ile telefona aktarılır)
 	httpsPort  int          // telefon mikrofonu için güvenli bağlantı portu (0 = kapalı)
 	overlayYon *OverlayYonetici
+	hakem      *SesHakemi
 }
 
 func YeniSunucu(d *Depo, c *Cevirmen, y *YZ, cd *CanliDers, s *Sozluk, statik http.FileSystem) *Sunucu {
 	c.yz = y
-	return &Sunucu{depo: d, cevirmen: c, yz: y, canli: cd, sozluk: s, statik: statik}
+	return &Sunucu{depo: d, cevirmen: c, yz: y, canli: cd, sozluk: s, statik: statik, hakem: YeniSesHakemi(cd)}
 }
 
 func (s *Sunucu) Router() http.Handler {
@@ -68,6 +69,10 @@ func (s *Sunucu) Router() http.Handler {
 	mux.HandleFunc("GET /api/kelimeler", s.kelimelerGet)
 	mux.HandleFunc("POST /api/kelimeler", s.kelimePost)
 	mux.HandleFunc("DELETE /api/kelimeler", s.kelimeSil)
+
+	mux.HandleFunc("POST /api/mik/durum", s.mikDurum)
+	mux.HandleFunc("GET /api/mik", s.mikListe)
+	mux.HandleFunc("POST /api/mik/ayar", s.mikAyar)
 
 	mux.HandleFunc("GET /api/overlay", s.overlayGet)
 	mux.HandleFunc("POST /api/overlay", s.overlayPost)
@@ -282,11 +287,24 @@ func (s *Sunucu) canliAkis(w http.ResponseWriter, r *http.Request) {
 
 func (s *Sunucu) canliMetin(w http.ResponseWriter, r *http.Request) {
 	var g struct {
-		Metin string `json:"metin"`
-		Son   bool   `json:"son"`
+		Metin  string  `json:"metin"`
+		Son    bool    `json:"son"`
+		Kaynak string  `json:"kaynak"` // mikrofon kimliği (boşsa doğrudan yayınlanır)
+		Guven  float64 `json:"guven"`
+		Snr    float64 `json:"snr"`
 	}
 	if err := govdeOku(r, &g); err != nil || strings.TrimSpace(g.Metin) == "" {
 		jsonHata(w, 400, "metin gerekli")
+		return
+	}
+	if g.Kaynak != "" {
+		// Mikrofondan gelen metin Ses Hakemi'ne gider: en iyi kaynak seçilir.
+		if g.Son {
+			s.hakem.Son(g.Kaynak, g.Metin, g.Guven, g.Snr)
+		} else {
+			s.hakem.Ara(g.Kaynak, g.Metin)
+		}
+		jsonYaz(w, map[string]bool{"tamam": true})
 		return
 	}
 	if !g.Son {
@@ -677,4 +695,47 @@ func (s *Sunucu) anahtarYenile(w http.ResponseWriter, r *http.Request) {
 	}
 	s.anahtarDeg.Store(k)
 	jsonYaz(w, map[string]any{"telefonAdresleri": s.telefonAdresleri()})
+}
+
+// ---------------------------------------------------------------------------
+// Mikrofonlar ve Ses Hakemi
+// ---------------------------------------------------------------------------
+
+func (s *Sunucu) mikDurum(w http.ResponseWriter, r *http.Request) {
+	var g struct {
+		ID        string  `json:"id"`
+		Ad        string  `json:"ad"`
+		Tur       string  `json:"tur"`
+		Tanima    bool    `json:"tanima"`
+		Seviye    float64 `json:"seviye"`
+		Konusuyor bool    `json:"konusuyor"`
+	}
+	if err := govdeOku(r, &g); err != nil || g.ID == "" {
+		jsonHata(w, 400, "mikrofon kimliği gerekli")
+		return
+	}
+	if g.Tur == "tahta" && !yerelMi(r) {
+		g.Tur = "telefon"
+	}
+	s.hakem.Durum(g.ID, g.Ad, g.Tur, g.Tanima, g.Seviye, g.Konusuyor)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Sunucu) mikListe(w http.ResponseWriter, r *http.Request) {
+	s.hakem.mu.Lock()
+	siki := s.hakem.sikiDogrulama
+	s.hakem.mu.Unlock()
+	jsonYaz(w, map[string]any{"liste": s.hakem.Kaynaklar(), "sikiDogrulama": siki})
+}
+
+func (s *Sunucu) mikAyar(w http.ResponseWriter, r *http.Request) {
+	var g struct {
+		SikiDogrulama bool `json:"sikiDogrulama"`
+	}
+	if err := govdeOku(r, &g); err != nil {
+		jsonHata(w, 400, "geçersiz ayar")
+		return
+	}
+	s.hakem.SikiDogrulamaAyarla(g.SikiDogrulama)
+	jsonYaz(w, map[string]bool{"sikiDogrulama": g.SikiDogrulama})
 }

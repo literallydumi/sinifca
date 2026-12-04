@@ -15,9 +15,10 @@
 
 ### 🐧 Pardus akıllı tahta
 
-1. [`dist/akilli-sinif_1.1.0_amd64.deb`](dist/akilli-sinif_1.1.0_amd64.deb) paketini çift tıklayarak kurun.
+1. [`dist/akilli-sinif_1.2.0_amd64.deb`](dist/akilli-sinif_1.2.0_amd64.deb) paketini çift tıklayarak kurun.
 2. Öğretmen, tahtadaki QR kodu telefonuyla okutur ve dersi telefon mikrofonuyla anlatır.
-3. Çeviri, tahtanın köşesinde **her zaman üstte duran** bir altyazı penceresinde görünür. Pencerenin rengi arkasındaki içeriğe göre kendini ayarlar.
+3. QR ile birden çok mikrofon eklenebilir. Tahtanın mikrofonu da açıksa **Ses Hakemi** her cümlede en net duyan mikrofonu seçer (tanıma güveni + sinyal/gürültü oranı). Cümleyi ikinci mikrofonla **doğrular**.
+4. Çeviri, tahtanın köşesinde **her zaman üstte duran** bir altyazı penceresinde görünür. Pencerenin rengi arkasındaki içeriğe göre kendini ayarlar.
 
 Ayrıntılar için: [Pardus Kurulum Rehberi](docs/PARDUS_KURULUM.md)
 
@@ -78,8 +79,10 @@ live.go                 Canlı ders yayını (Server-Sent Events)
 ai.go                   Claude entegrasyonu (sohbet koçu, sadeleştirme, yedek çeviri)
 store.go                JSON dosya tabanlı veri saklama
 overlay.go, overlay/    Pardus tahta köşe altyazısı (Python + GTK, programa gömülü)
+mikrofon.go             Ses Hakemi: çoklu mikrofondan en iyi sesi seçme ve doğrulama
 tls.go                  Öğretmen telefonu için HTTPS sertifikası ve öğretmen anahtarı
 web/mikrofon.html       Öğretmen telefonu: mikrofon ve altyazı kumandası
+web/js/mikrofon.js      Ortak mikrofon modülü (ses seviyesi ölçümü, gürültü tabanı, konuşma tanıma)
 web/                    Arayüz (exe'nin içine gömülür)
   data/sozluk.json      5 dilde 109 kelime/ifade
   js/veri.js            Senaryolar, telaffuz cümleleri, kültür içerikleri, seviye testi
