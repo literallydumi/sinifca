@@ -1,4 +1,4 @@
-# 🎓 Sınıfça — Akıllı Sınıf ve Dil Asistanı
+# Sınıfça — Akıllı Sınıf ve Dil Asistanı
 
 **Live classroom translation for foreign-national students, built for Turkish public schools and Pardus smart boards.**
 
