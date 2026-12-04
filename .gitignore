@@ -2,3 +2,5 @@ AkilliSinifVerileri/
 *.syso
 *.tmp
 __pycache__/
+dist-github-yukle.zip
+*.bundle
